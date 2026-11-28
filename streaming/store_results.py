@@ -14,6 +14,7 @@ from backend.database import (
     save_health_event,
 )
 from config.kafka_config import ALERTS_TOPIC, HEALTH_TOPIC, connection_settings
+from streaming.kafka_io import commit_message
 
 
 def main():
@@ -59,9 +60,7 @@ def main():
                         if stores[message.topic()](connection, event):
                             print(f"Stored {message.topic()} event {event['event_id']}", flush=True)
 
-                for offset in consumer.commit(message=message, asynchronous=False) or ():
-                    if offset.error:
-                        raise KafkaException(offset.error)
+                commit_message(consumer, message)
     except KeyboardInterrupt:
         pass
     finally:

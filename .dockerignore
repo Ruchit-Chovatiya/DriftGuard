@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!requirements.txt
+!backend/
+!backend/*.py
+!config/
+!config/*.py
+!ml/
+!ml/*.py
+!models/
+!models/isolation_forest.joblib
+!simulation/
+!simulation/*.py
+!streaming/
+!streaming/*.py

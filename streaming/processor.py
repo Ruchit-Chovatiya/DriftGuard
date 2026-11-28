@@ -1,150 +1,56 @@
-# =====================================================
-# PROJECT: DRIFTGUARD AI
-# STEP 18: Real-Time Kafka Processing Pipeline
-# =====================================================
+"""Score raw Kafka events and route health records and maintenance alerts."""
 
-import json
-import time
 import argparse
+import json
 import os
-
-from config.kafka_config import ALERTS_TOPIC, HEALTH_TOPIC, INPUT_TOPIC, PROCESSED_TOPIC, connection_settings
+import time
 
 from confluent_kafka import Consumer, KafkaException, Producer
 
+from backend.database import normalize_timestamp
+from config.kafka_config import ALERTS_TOPIC, HEALTH_TOPIC, INPUT_TOPIC, PROCESSED_TOPIC, connection_settings
 from ml.anomaly_detector import VehicleAnomalyDetector
-from streaming.telemetry import analyse_telemetry
 from ml.trend_analysis import PredictiveTrendEngine
+from streaming.kafka_io import commit_message, publish_events
+from streaming.telemetry import analyse_telemetry
 
 
-# =====================================================
-# PUBLISH MESSAGES TO KAFKA
-# =====================================================
-
-def publish_results(producer, messages, vehicle_id):
-
-    delivery_errors = []
-
-    def delivery_report(error, message):
-
-        if error is not None:
-
-            delivery_errors.append(str(error))
-
-    for topic, payload in messages:
-
-        producer.produce(
-
-            topic=topic,
-
-            key=vehicle_id.encode("utf-8"),
-
-            value=json.dumps(
-                payload,
-                allow_nan=False
-            ).encode("utf-8"),
-
-            callback=delivery_report
-
-        )
-
-    remaining = producer.flush(15)
-
-    if remaining or delivery_errors:
-
-        raise RuntimeError(
-
-            f"Kafka delivery failed. "
-            f"Pending: {remaining}, "
-            f"Errors: {delivery_errors}"
-
-        )
+def parse_telemetry(value):
+    data = json.loads(value)
+    if not isinstance(data, dict) or not all(
+        isinstance(data.get(key), str) and data[key].strip()
+        for key in ("asset_id", "timestamp")
+    ):
+        raise ValueError("Telemetry requires an asset ID and a timezone-aware ISO timestamp")
+    normalize_timestamp(data["timestamp"])
+    json.dumps(data, allow_nan=False)
+    return data
 
 
-# =====================================================
-# REAL-TIME PROCESSING
-# =====================================================
-
-def main():
-
-    parser = argparse.ArgumentParser()
-
-    parser.add_argument(
-        "--limit",
-        type=int,
-        default=0
-    )
-
-    parser.add_argument(
-        "--group-id",
-        default=os.getenv("KAFKA_CONSUMER_GROUP") or "driftguard_cloud_health_v1",
-        help="Kafka consumer group. A new group starts at the latest input offset.",
-    )
-    args = parser.parse_args()
-
-    print("=" * 65)
-    print("DRIFTGUARD AI - REAL-TIME PROCESSING PIPELINE")
-    print("=" * 65)
-
-    kafka_config = connection_settings()
-
-    consumer_config = {
-
-        **kafka_config,
-
+def run(args):
+    settings = connection_settings()
+    detector = VehicleAnomalyDetector()
+    trends = PredictiveTrendEngine()
+    producer = Producer({**settings, "enable.idempotence": True, "message.timeout.ms": 10000})
+    consumer = Consumer({
+        **settings,
         "group.id": args.group_id,
-
-        "auto.offset.reset": "latest",
-
-        "enable.auto.commit": False
-
-    }
-
-    consumer = Consumer(consumer_config)
-
-    producer = Producer({
-
-        **kafka_config,
-
-        "enable.idempotence": True,
-
-        "acks": "all"
-
+        "auto.offset.reset": args.offset_reset,
+        "enable.auto.commit": False,
     })
-
-    anomaly_detector = VehicleAnomalyDetector()
-
-    trend_engine = PredictiveTrendEngine()
-
-    consumer.subscribe([INPUT_TOPIC])
-
     processed_count = 0
     alert_count = 0
-
     last_received = time.monotonic()
 
-    print("\nSubscribed to:", INPUT_TOPIC)
-
-    print("Waiting for live vehicle telemetry...\n")
-
     try:
-
-        while True:
-
-            message = consumer.poll(1.0)
-
+        consumer.subscribe([INPUT_TOPIC])
+        print(f"Waiting for raw telemetry on {INPUT_TOPIC}", flush=True)
+        while args.limit <= 0 or processed_count < args.limit:
+            message = consumer.poll(1)
             if message is None:
-
-                if (
-                    args.limit > 0
-                    and time.monotonic() - last_received > 60
-                ):
-
-                    print("No new messages for 60 seconds.")
-                    break
-
+                if args.limit > 0 and time.monotonic() - last_received > 60:
+                    raise TimeoutError("No telemetry received for 60 seconds")
                 continue
-
             if message.error():
                 if message.error().fatal():
                     raise KafkaException(message.error())
@@ -152,141 +58,60 @@ def main():
                 continue
 
             last_received = time.monotonic()
-
-            # Decode incoming telemetry
-
             try:
-
-                data = json.loads(
-                    message.value().decode("utf-8")
+                data = parse_telemetry(message.value())
+            except (TypeError, ValueError, OverflowError) as error:
+                print(
+                    f"Skipped invalid telemetry at partition {message.partition()} "
+                    f"offset {message.offset()}: {type(error).__name__}",
+                    flush=True,
                 )
-
-                if not isinstance(data, dict):
-                    raise ValueError("Invalid record")
-
-                if not data.get("asset_id"):
-                    raise ValueError("Missing asset ID")
-
-                if not data.get("timestamp"):
-                    raise ValueError("Missing timestamp")
-
-            except (ValueError, TypeError,
-                    UnicodeError, AttributeError) as error:
-
-                print("Skipped invalid telemetry:", error)
-
-                consumer.commit(
-                    message=message,
-                    asynchronous=False
-                )
-
+                commit_message(consumer, message)
                 continue
 
-            vehicle_id = str(data["asset_id"])
-
-            # Unique ID for the source Kafka record
-
-            event_id = (
-                f"{message.topic()}:"
-                f"{message.partition()}:"
-                f"{message.offset()}"
-            )
-
-            health_event, alert_event = analyse_telemetry(
-                data, event_id, anomaly_detector, trend_engine
-            )
-            output_messages = [
-                (PROCESSED_TOPIC, {"event_id": event_id, **health_event["telemetry"]}),
-                (HEALTH_TOPIC, health_event),
+            vehicle_id = data["asset_id"]
+            event_id = f"{message.topic()}:{message.partition()}:{message.offset()}"
+            health, alert = analyse_telemetry(data, event_id, detector, trends)
+            events = [
+                (PROCESSED_TOPIC, vehicle_id, {**health["telemetry"], "event_id": event_id}),
+                (HEALTH_TOPIC, vehicle_id, health),
             ]
-            if alert_event is not None:
-                output_messages.append((ALERTS_TOPIC, alert_event))
+            if alert is not None:
+                events.append((ALERTS_TOPIC, vehicle_id, alert))
 
-            # 10. Confirm output delivery
-
-            publish_results(
-
-                producer,
-
-                output_messages,
-
-                vehicle_id
-
-            )
-
-            # 11. Commit input offset after output delivery
-
-            for offset in consumer.commit(message=message, asynchronous=False) or ():
-                if offset.error:
-                    raise KafkaException(offset.error)
-
+            publish_events(producer, events)
+            commit_message(consumer, message)
             processed_count += 1
-
-            if alert_event is not None:
-
-                alert_count += 1
-
-            # Display real-time results
-
+            alert_count += alert is not None
             print(
-
-                f"[{processed_count}] "
-
-                f"{vehicle_id} | "
-
-                f"Health: {health_event['health_score']} | "
-
-                f"Risk: {health_event['risk_level']} | "
-
-                f"ML: {health_event['ml_status']} | "
-
-                f"Early Warnings: "
-                f"{health_event['early_warning_count']}"
-
+                f"[{processed_count}] {vehicle_id} | health: {health['health_score']} | "
+                f"risk: {health['risk_level']} | early warnings: {health['early_warning_count']}",
+                flush=True,
             )
-
-            # Stop after the test record limit
-
-            if (
-                args.limit > 0
-                and processed_count >= args.limit
-            ):
-
-                break
-
     except KeyboardInterrupt:
-
-        print("\nProcessor stopped manually.")
-
+        pass
     finally:
-
         consumer.close()
-
         producer.flush(10)
+        print(f"Processed: {processed_count}. Alerts published: {alert_count}.", flush=True)
 
-        print("\n" + "=" * 65)
 
-        print("REAL-TIME PROCESSING SUMMARY")
-
-        print("=" * 65)
-
-        print("Processed Records:", processed_count)
-
-        print("Alert Events Published:", alert_count)
-
-        if args.limit > 0:
-
-            if processed_count >= args.limit:
-
-                print("REAL-TIME PROCESSING TEST SUCCESSFUL")
-
-            else:
-
-                print("REAL-TIME PROCESSING TEST INCOMPLETE")
-
-        print("=" * 65)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--limit", type=int, default=0, help="Stop after this many valid readings.")
+    parser.add_argument(
+        "--group-id",
+        default=os.getenv("KAFKA_CONSUMER_GROUP") or "driftguard_cloud_health_v1",
+        help="Kafka consumer group used to resume from committed offsets.",
+    )
+    parser.add_argument(
+        "--offset-reset",
+        choices=("earliest", "latest"),
+        default="latest",
+        help="Starting offset when the consumer group has no committed offset.",
+    )
+    run(parser.parse_args())
 
 
 if __name__ == "__main__":
-
     main()

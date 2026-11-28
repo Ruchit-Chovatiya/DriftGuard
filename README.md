@@ -10,7 +10,35 @@ The production frontend plays a 34-second synthetic scenario and works without a
 
 The coolant forecast first appears at 11 seconds. The simulated truck reaches the configured 100 °C warning at 23 seconds. The 12-second lead is measured on this deterministic replay.
 
-## Run locally
+## Run the local Kafka pipeline
+
+Start Docker Desktop or another Docker Engine with Compose. From the repository root:
+
+```powershell
+docker compose up -d --build --wait
+docker compose run --rm simulator
+```
+
+The second command sends one 34-second run of synthetic telemetry. Start it alongside the React development dashboard to watch readings and alerts arrive. The API is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite. Select **TRUCK_001** and watch the coolant temperature forecast, then the threshold alert. **TRUCK_002** remains steady and **TRUCK_003** stops reporting. Each run publishes 79 telemetry readings across the three trucks. The writer and API share a SQLite database. Kafka and SQLite data persist across `docker compose down` in the project's named volumes.
+
+| Topic | Contents |
+| --- | --- |
+| `driftguard_telemetry` | Raw synthetic readings, keyed by truck |
+| `driftguard_processed_telemetry` | Flattened readings and anomaly scores |
+| `driftguard_vehicle_health` | Per-reading component scores, evidence and warnings |
+| `driftguard_maintenance_alerts` | Threshold and predictive alerts |
+
+Use `docker compose logs -f processor writer` to inspect the stream and `docker compose down` to stop it. The API is bound to loopback. The single-node Kafka broker stays inside the Compose network. The processor commits input offsets after Kafka confirms output delivery, and the writer deduplicates retries in SQLite by source event ID.
+
+## Run the replay without Kafka
 
 Requirements are Python 3.14 and Node.js 24. From the repository root:
 
@@ -46,23 +74,21 @@ The public replay build is produced by `npm run build` from `frontend`. Use `npm
 
 ```mermaid
 flowchart LR
-  A["Synthetic vehicle feed"] --> C["DriftGuard analysis"]
-  K["Optional Kafka input"] --> W["Kafka worker"] --> C
-  C --> O["Scored events and alerts"]
-  O --> Q["Kafka output topics"] --> R["SQLite writer"]
-  O --> R
-  R --> D["SQLite"] --> F["FastAPI"] --> U["React dashboard"]
-  O --> J["Synthetic replay export"] --> U
+  A["Synthetic vehicle feed"] --> K["Kafka raw topic"] --> C["DriftGuard processor"]
+  C --> P["Processed telemetry topic"]
+  C --> Q["Health and alert topics"]
+  Q --> R["SQLite writer"] --> D["SQLite"] --> F["FastAPI"] --> U["React dashboard"]
+  A --> J["Scored replay export"] --> U
 ```
 
-The live Kafka worker uses `python -m streaming.processor`. Run `python -m streaming.store_results` to store its health and alert topics in the same database as FastAPI. Kafka workers use environment variables supplied by your own Kafka environment. The synthetic replay does not require a broker.
+For a Kafka sandbox you already control, run `python -m streaming.processor` and `python -m streaming.store_results` with its connection settings. Run `python -m simulation.publish_kafka` to send synthetic readings to its configured raw topic. The Compose setup creates the four demo topics automatically.
 
 ## Configuration
 
 - `DRIFTGUARD_DATABASE` sets the database path for the API and SQLite writers. The default is `data/driftguard.db`.
 - `DRIFTGUARD_CORS_ORIGINS` adds comma-separated allowed frontend origins.
 - `VITE_API_URL` sets the dashboard's API URL at build time. The development default is `http://127.0.0.1:8000`. Empty or unset in production selects replay mode.
-- Kafka connection variables are `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, `KAFKA_USERNAME` and `KAFKA_PASSWORD`. Inject credentials through the runtime.
+- Kafka clients read `KAFKA_BOOTSTRAP_SERVERS` and `KAFKA_SECURITY_PROTOCOL`. SASL brokers also require `KAFKA_SASL_MECHANISM`, `KAFKA_USERNAME` and `KAFKA_PASSWORD`. Inject credentials through the runtime.
 - Supply `KAFKA_INPUT_TOPIC`, `KAFKA_PROCESSED_TOPIC`, `KAFKA_HEALTH_TOPIC`, `KAFKA_ALERTS_TOPIC`, `KAFKA_CONSUMER_GROUP` and `KAFKA_STORAGE_GROUP` for your own broker and topic naming.
 
 ## Interpretation
