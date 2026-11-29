@@ -100,6 +100,12 @@ def init_db(connection):
         CREATE INDEX IF NOT EXISTS idx_alert_vehicle_time
         ON maintenance_alerts(asset_id, timestamp);
 
+        CREATE INDEX IF NOT EXISTS idx_alert_time
+        ON maintenance_alerts(timestamp, event_id);
+
+        CREATE INDEX IF NOT EXISTS idx_alert_priority_time
+        ON maintenance_alerts(priority, timestamp, event_id);
+
     """)
 
     connection.commit()

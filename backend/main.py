@@ -5,6 +5,7 @@
 # =====================================================
 
 import json
+import math
 import os
 
 from datetime import datetime, timezone
@@ -16,7 +17,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.database import (
     get_connection,
     init_db,
-    database_summary
+    database_summary,
+    normalize_timestamp
 )
 
 
@@ -86,7 +88,7 @@ app.add_middleware(
 # DATA FRESHNESS CHECK
 # =====================================================
 
-def add_freshness(event):
+def add_freshness(event, now=None):
 
     event = dict(event)
 
@@ -97,7 +99,7 @@ def add_freshness(event):
         )
 
         age = (
-            datetime.now(timezone.utc) - timestamp
+            (now or datetime.now(timezone.utc)) - timestamp
         ).total_seconds()
 
         event["data_age_seconds"] = round(age, 2)
@@ -127,7 +129,7 @@ def add_freshness(event):
 # GET LATEST RECORD OF EVERY VEHICLE
 # =====================================================
 
-def get_latest_vehicles(connection):
+def get_latest_vehicles(connection, now=None):
 
     rows = connection.execute("""
 
@@ -159,15 +161,33 @@ def get_latest_vehicles(connection):
 
     """).fetchall()
 
-    return [
+    now = now or datetime.now(timezone.utc)
+    return [add_freshness(json.loads(row["payload"]), now) for row in rows]
 
-        add_freshness(
-            json.loads(row["payload"])
-        )
 
-        for row in rows
+def active_warnings(vehicles, now):
+    warnings = []
+    for vehicle in vehicles:
+        if vehicle.get("data_status") != "RECENT":
+            continue
 
-    ]
+        timestamp = datetime.fromisoformat(vehicle["timestamp"])
+        age = max(0, (now - timestamp).total_seconds())
+        for warning in vehicle.get("early_warnings") or []:
+            try:
+                estimate = float(warning["estimated_seconds_to_warning"])
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+
+            if math.isfinite(estimate) and estimate > age:
+                warnings.append({
+                    **warning,
+                    "asset_id": vehicle["asset_id"],
+                    "timestamp": vehicle["timestamp"],
+                    "data_status": vehicle["data_status"],
+                })
+
+    return sorted(warnings, key=lambda warning: float(warning["estimated_seconds_to_warning"]))
 
 
 # =====================================================
@@ -202,9 +222,10 @@ def home():
 @app.get("/api/overview")
 def fleet_overview():
 
+    now = datetime.now(timezone.utc)
     with closing(get_connection()) as connection:
 
-        vehicles = get_latest_vehicles(connection)
+        vehicles = get_latest_vehicles(connection, now)
 
         summary = database_summary(connection)
 
@@ -288,15 +309,7 @@ def fleet_overview():
         "total_alert_events":
             summary["alert_records"],
 
-        "current_early_warnings": sum(
-
-            v.get("early_warning_count", 0)
-
-            for v in vehicles
-
-            if v.get("data_status") == "RECENT"
-
-        )
+        "current_early_warnings": len(active_warnings(vehicles, now))
 
     }
 
@@ -425,69 +438,53 @@ def vehicle_history(
 
 @app.get("/api/alerts")
 def get_alerts(
-
     limit: int = Query(default=50, ge=1, le=1000),
-
     asset_id: str | None = None,
-
-    priority: str | None = None
-
+    priority: str | None = None,
+    cursor: str | None = None,
 ):
-
-    sql = """
-
-        SELECT payload
-
-        FROM maintenance_alerts
-
-        WHERE 1 = 1
-
-    """
-
+    sql = "SELECT payload, timestamp, event_id FROM maintenance_alerts WHERE 1 = 1"
     parameters = []
 
     if asset_id:
-
         sql += " AND asset_id = ?"
-
         parameters.append(asset_id)
 
     if priority:
-
         sql += " AND priority = ?"
-
         parameters.append(priority.upper())
 
-    sql += " ORDER BY timestamp DESC, event_id DESC LIMIT ?"
+    if cursor is not None:
+        try:
+            position = json.loads(cursor)
+            if not isinstance(position, list) or len(position) != 2:
+                raise ValueError("Expected a timestamp and event ID")
+            timestamp, event_id = position
+            if not isinstance(timestamp, str) or not isinstance(event_id, str) or not event_id:
+                raise ValueError("Invalid timestamp or event ID")
+            timestamp = normalize_timestamp(timestamp)
+        except (ValueError, OverflowError, RecursionError) as error:
+            raise HTTPException(status_code=422, detail="Invalid alert cursor.") from error
 
-    parameters.append(limit)
+        sql += " AND (timestamp, event_id) < (?, ?)"
+        parameters.extend((timestamp, event_id))
+
+    sql += " ORDER BY timestamp DESC, event_id DESC LIMIT ?"
+    parameters.append(limit + 1)
 
     with closing(get_connection()) as connection:
+        rows = connection.execute(sql, parameters).fetchall()
 
-        rows = connection.execute(
-
-            sql,
-
-            parameters
-
-        ).fetchall()
-
-    alerts = [
-
-        add_freshness(
-            json.loads(row["payload"])
-        )
-
-        for row in rows
-
-    ]
+    alerts = [add_freshness(json.loads(row["payload"])) for row in rows[:limit]]
+    next_cursor = None
+    if len(rows) > limit:
+        last = rows[limit - 1]
+        next_cursor = json.dumps([last["timestamp"], last["event_id"]], separators=(",", ":"))
 
     return {
-
         "total_alerts_returned": len(alerts),
-
-        "alerts": alerts
-
+        "alerts": alerts,
+        "next_cursor": next_cursor,
     }
 
 
@@ -497,47 +494,12 @@ def get_alerts(
 
 @app.get("/api/early-warnings")
 def get_early_warnings():
-
+    now = datetime.now(timezone.utc)
     with closing(get_connection()) as connection:
+        vehicles = get_latest_vehicles(connection, now)
 
-        vehicles = get_latest_vehicles(connection)
-
-    warnings = []
-
-    for vehicle in vehicles:
-
-        # Do not present expired forecasts as live warnings
-
-        if vehicle.get("data_status") != "RECENT":
-
-            continue
-
-        for warning in vehicle.get("early_warnings", []):
-
-            warnings.append({
-
-                **warning,
-
-                "asset_id": vehicle["asset_id"],
-
-                "timestamp": vehicle["timestamp"],
-
-                "data_status": vehicle["data_status"]
-
-            })
-
-    warnings.sort(
-
-        key=lambda item: item.get(
-            "estimated_seconds_to_warning", float("inf")
-        )
-
-    )
-
+    warnings = active_warnings(vehicles, now)
     return {
-
         "total_early_warnings": len(warnings),
-
-        "warnings": warnings
-
+        "warnings": warnings,
     }

@@ -20,10 +20,10 @@ BROWSER_FIXTURE = ROOT / "frontend" / "public" / "fleet-replay.json"
 COOLANT_FIELD = "engine_coolant_temp_c"
 
 
-def replay_frames(start, run_id):
+def replay_frames(start, run_id, *, extended=False):
     detector = VehicleAnomalyDetector()
     trends = PredictiveTrendEngine()
-    for second, timestamp, readings in telemetry_frames(start):
+    for second, timestamp, readings in telemetry_frames(start, extended=extended):
         health = []
         alerts = []
         for data in readings:
@@ -36,7 +36,8 @@ def replay_frames(start, run_id):
 
 
 def export():
-    frames = list(replay_frames(datetime(2026, 1, 1, tzinfo=timezone.utc), "replay"))
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    frames = list(replay_frames(start, "replay", extended=True))
     threshold = next(rule[3] for rule in RULES["cooling"] if rule[0] == COOLANT_FIELD)
     forecast_second = None
     crossing_second = None
@@ -83,7 +84,7 @@ def stream_to_database():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--export", action="store_true", help="Regenerate the GitHub Pages replay data.")
+    parser.add_argument("--export", action="store_true", help="Regenerate the public browser replay data.")
     if parser.parse_args().export:
         export()
     else:

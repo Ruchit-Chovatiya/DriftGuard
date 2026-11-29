@@ -5,18 +5,18 @@
   justify-content: flex-start;
   gap: 0.75rem;
 }
-.replay-buttons {
+.replay-buttons, .alert-pagination {
   display: flex;
   gap: 0.5rem;
 }
-.replay-buttons button {
+.replay-buttons button, .alert-pagination button {
   color: #ddf7ff;
   background: #142e42;
   border: 1px solid #39667d;
   border-radius: 0.5rem;
   padding: 0.45rem 0.8rem;
 }
-.replay-buttons button:hover {
+.replay-buttons button:hover, .alert-pagination button:enabled:hover {
   background: #204359;
 }
 .replay-clock {
@@ -29,4 +29,18 @@
 
 .sidebar nav {
   min-width: 0;
+}
+
+
+.alert-pagination {
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.alert-pagination button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

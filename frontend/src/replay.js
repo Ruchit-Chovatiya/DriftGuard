@@ -30,7 +30,7 @@ function fleetSnapshot(frames, step) {
     histories,
     vehicles,
     warnings,
-    alerts: alerts.slice(-30).reverse(),
+    alerts: alerts.reverse(),
     overview: {
       total_vehicles: vehicles.length,
       healthy_vehicles: vehicles.filter(vehicle => vehicle.risk_level === 'NORMAL').length,

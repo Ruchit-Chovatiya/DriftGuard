@@ -4,11 +4,11 @@ DriftGuard helps a fleet operator triage abnormal vehicle telemetry. It shows th
 
 ## Public replay
 
-[Open the public fleet replay](https://ruchit-chovatiya.github.io/DriftGuard/).
+[Open the public fleet replay on Vercel](https://driftguard-replay.vercel.app/).
 
-The production frontend plays a 34-second synthetic scenario and works without an API. Three virtual trucks represent rising coolant temperature, a steady reference, and an interrupted feed. Pause or restart the replay, choose a truck, and inspect its sensor history, evidence and alerts.
+The production frontend plays a 34-second synthetic scenario and works without an API. It includes 10 trucks, 324 scored readings, and 88 maintenance alert events. Pause or restart the replay, choose a truck, and inspect its sensor history, evidence, and alerts. The alert center supports priority filters and paging through matching events.
 
-The coolant forecast first appears at 11 seconds. The simulated truck reaches the configured 100 °C warning at 23 seconds. The 12-second lead is measured on this deterministic replay.
+The coolant forecast for **TRUCK_001** first appears at 11 seconds. The simulated truck reaches the configured 100 °C warning at 23 seconds. The 12-second lead is measured on this deterministic replay. **TRUCK_002** provides the steady reference and **TRUCK_003** simulates an interrupted feed.
 
 ## Run the local Kafka pipeline
 
@@ -62,7 +62,7 @@ Open the address printed by Vite. From the repository root in a third terminal, 
 .\.venv\Scripts\python -m simulation.replay
 ```
 
-Python regenerates the checked-in browser fixture with the same scoring code:
+Generate the checked-in 10-truck browser fixture with the same scoring code:
 
 ```powershell
 .\.venv\Scripts\python -m simulation.replay --export

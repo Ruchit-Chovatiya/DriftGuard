@@ -6,12 +6,23 @@ from datetime import timedelta
 DURATION_SECONDS = 34
 
 
-def synthetic_telemetry(second, timestamp):
+def synthetic_telemetry(second, timestamp, *, extended=False):
     scenarios = (
         ("TRUCK_001", "Rising coolant temperature", round(82 + 0.8 * second, 1)),
         ("TRUCK_002", "Steady reference", 88 + (second % 3) / 10),
         ("TRUCK_003", "Interrupted sensor feed", 85),
     )
+    if extended:
+        scenarios += (
+            ("TRUCK_004", "Cool-running reference", 80 + (second % 4) / 10),
+            ("TRUCK_005", "Gradual coolant warmup", round(79 + 0.3 * second, 1)),
+            ("TRUCK_006", "Coolant temperature recovers", round(95 - 0.3 * second, 1)),
+            ("TRUCK_007", "Repeated coolant fluctuations", 87 + second % 6),
+            ("TRUCK_008", "Warm and steady", 93 + (second % 5) / 10),
+            ("TRUCK_009", "Late coolant rise", round(85 + 0.65 * max(0, second - 12), 1)),
+            ("TRUCK_010", "Warmup then stabilization", round(81 + 0.55 * min(second, 16), 1)),
+        )
+
     for asset_id, scenario, coolant_temp in scenarios:
         if asset_id == "TRUCK_003" and second > 8:
             continue
@@ -52,7 +63,7 @@ def synthetic_telemetry(second, timestamp):
         }
 
 
-def telemetry_frames(start):
+def telemetry_frames(start, *, extended=False):
     for second in range(DURATION_SECONDS + 1):
         timestamp = start + timedelta(seconds=second)
-        yield second, timestamp, synthetic_telemetry(second, timestamp)
+        yield second, timestamp, synthetic_telemetry(second, timestamp, extended=extended)
