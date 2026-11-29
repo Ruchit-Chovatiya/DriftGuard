@@ -57,7 +57,7 @@ export default function AlertsPage({ replayMode, replayAlerts, vehicles, thresho
         <label className="field-label">Truck<select aria-label="Truck" value={truck} onChange={event => changeFilter('truck', event.target.value)}>
           <option value="">All trucks</option>
           {truck && !vehicles.some(item => item.asset.asset_id === truck) && <option value={truck}>{truck}</option>}
-          {vehicles.map(({ asset }) => <option key={asset.asset_id} value={asset.asset_id}>{asset.asset_id}</option>)}
+          {vehicles.map(({ asset }) => asset.asset_id).sort().map(id => <option key={id} value={id}>{id}</option>)}
         </select></label>
         <label className="field-label">Status<select aria-label="Status" value={statusFilter} onChange={event => changeFilter('status', event.target.value)}>
           <option value="ALL">All statuses</option><option value="OPEN">Open</option><option value="RESOLVED">Resolved</option><option value="UNCONFIRMED">Unconfirmed</option>

@@ -43,7 +43,7 @@ export default function SensorHistory({ field, setField, readings, threshold, fo
               <YAxis stroke="#516076" fontSize={11} width={62} domain={[low - padding, high + padding]}
                 allowDataOverflow tickFormatter={value => fmt(value, 1)}
                 label={{ value: unit ? `Reading (${unit})` : 'Reading', angle: -90, position: 'insideLeft', fill: '#475569', fontSize: 11, offset: 8, style: { textAnchor: 'middle' } }} />
-              <Tooltip filterNull={false} content={({ active, label }) => {
+              <Tooltip filterNull={false} isAnimationActive={false} content={({ active, label }) => {
                 if (!active || label == null) return null
                 const value = data.find(point => point.time === Number(label))?.value
                 return <div className="chart-tooltip"><span>{formatTime(Number(label))}</span>

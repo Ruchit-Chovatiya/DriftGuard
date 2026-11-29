@@ -122,7 +122,7 @@ export default function ServiceFinder({ vehicles, replayMode }) {
           <label className="field-label">Truck<select aria-label="Truck" value={truck} onChange={event => change('truck', event.target.value)}>
             <option value="">Choose a truck</option>
             {truck && !vehicle && <option value={truck}>{truck}</option>}
-            {vehicles.map(({ asset }) => <option key={asset.asset_id} value={asset.asset_id}>{asset.asset_id}</option>)}
+            {vehicles.map(({ asset }) => asset.asset_id).sort().map(id => <option key={id} value={id}>{id}</option>)}
           </select></label>
           <label className="field-label">Service need<select aria-label="Service need" value={params.get('system') || ''} onChange={event => change('system', event.target.value)}>
             <option value="">Any service</option>

@@ -307,13 +307,13 @@ select, .field-label input {
 .street-map.leaflet-container, .street-map .leaflet-tooltip { font-family: inherit; }
 .map-credit { margin-top: 8px; color: var(--muted); font-size: 11px; }
 .map-credit a { text-decoration: underline; }
-.street-pin, .street-origin {
+.street-map .street-pin, .street-map .street-origin {
   display: grid; place-items: center; border: 2px solid white; border-radius: 100%; color: #fff; background: #2258d3;
-  font-family: inherit; font-size: 12px; font-weight: 760; box-shadow: 0 1px 6px #1b2a535c;
+  font-family: inherit; font-size: 12px; line-height: 1; font-weight: 760; box-shadow: 0 1px 6px #1b2a535c;
 }
 .street-pin.sample-pin { background: #4c5f82; }
 .street-pin.selected { background: #1c4eb6; box-shadow: 0 0 0 4px #aac5ff, 0 1px 6px #1b2a5370; }
-.street-origin { border-radius: 7px; background: #101e39; }
+.street-map .street-origin { border-radius: 7px; background: #101e39; }
 .street-map .leaflet-tooltip { font-weight: 690; }
 
 @media (max-width: 830px) {
