@@ -5,6 +5,7 @@ from datetime import timedelta
 
 DURATION_SECONDS = 34
 SCENARIO_VERSION = "fleet-maintenance-v2"
+PUBLIC_SCENARIO_VERSION = "coolant-baseline-dropout-v1"
 
 # Expectations defined by the scenario author independently of the scoring rules.
 FAULT_EPISODES = (

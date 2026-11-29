@@ -10,7 +10,10 @@ from uuid import uuid4
 from confluent_kafka import Consumer, KafkaError, KafkaException, TopicPartition
 
 from config.kafka_config import ALERTS_TOPIC, HEALTH_TOPIC, INPUT_TOPIC, PROCESSED_TOPIC, connection_settings
-from simulation.telemetry import DROPOUT, DURATION_SECONDS, FAULT_EPISODES, SCENARIO_VERSION
+from simulation.telemetry import (
+    DROPOUT, DURATION_SECONDS, FAULT_EPISODES, PUBLIC_SCENARIO_VERSION,
+    SCENARIO_VERSION, telemetry_frames,
+)
 
 TOPICS = {"input": INPUT_TOPIC, "processed": PROCESSED_TOPIC, "health": HEALTH_TOPIC, "alerts": ALERTS_TOPIC}
 
@@ -57,10 +60,12 @@ def read_sample(consumer):
     return sample
 
 
-def summarize(sample, source):
+def summarize(sample, source, *, extended=False):
     def timestamp(event):
         return datetime.fromisoformat(event["timestamp"])
 
+    if not sample["input"]:
+        raise ValueError("The input topic contains no readings.")
     start = min(timestamp(event) for _, event in sample["input"])
 
     def second(event):
@@ -69,8 +74,13 @@ def summarize(sample, source):
     by_position = {(event["asset_id"], second(event)): (event_id, event)
                    for event_id, event in sample["input"]}
     indexes = {alias: dict(rows) for alias, rows in sample.items()}
-    if len(sample["input"]) != 324 or len(by_position) != 324:
-        raise ValueError("Expected one complete 324-reading judge scenario.")
+    expected_positions = {
+        (event["asset_id"], tick)
+        for tick, _, readings in telemetry_frames(start, extended=extended)
+        for event in readings
+    }
+    if len(sample["input"]) != len(expected_positions) or by_position.keys() != expected_positions:
+        raise ValueError(f"Expected one complete {len(expected_positions)}-reading scenario.")
     for alias in ("health", "processed"):
         if indexes[alias].keys() != indexes["input"].keys():
             raise ValueError(f"Input and {alias} event IDs do not match.")
@@ -96,8 +106,11 @@ def summarize(sample, source):
         health = indexes["health"][event_id]
         alert = indexes["alerts"].get(event_id)
         if label == "coolant threshold crossing":
-            if not alert or not any(issue["sensor_field"] == FAULT_EPISODES[0]["sensor"]
-                                    for issue in alert["detected_issues"]):
+            if not alert or not any(
+                issue.get("sensor_field") == FAULT_EPISODES[0]["sensor"]
+                or ("sensor_field" not in issue and issue.get("parameter") == "Coolant temperature")
+                for issue in alert["detected_issues"]
+            ):
                 raise ValueError("Expected matching coolant threshold alert.")
         elif alert is not None or health["risk_level"] != "NORMAL":
             raise ValueError(f"Expected normal health and no alert for {label}.")
@@ -118,7 +131,7 @@ def summarize(sample, source):
         "source": source,
         "captureUtc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "runStartedUtc": start.isoformat(timespec="seconds"),
-        "scenarioVersion": SCENARIO_VERSION,
+        "scenarioVersion": SCENARIO_VERSION if extended else PUBLIC_SCENARIO_VERSION,
         "counts": {
             alias: {"events": len(sample[alias]), "uniqueEventIds": len(indexes[alias])}
             for alias in TOPICS
@@ -135,6 +148,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, choices=("local-kafka", "authorized-condense"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--extended", action="store_true", help="Validate the ten-truck test scenario.")
     args = parser.parse_args()
     if len(set(TOPICS.values())) != len(TOPICS):
         parser.error("Each stream must have its own topic.")
@@ -146,7 +160,7 @@ def main():
         "enable.partition.eof": True,
     })
     try:
-        capture = summarize(read_sample(consumer), args.source)
+        capture = summarize(read_sample(consumer), args.source, extended=args.extended)
     finally:
         consumer.close()
     args.output.write_text(json.dumps(capture, indent=2) + "\n", encoding="utf-8")

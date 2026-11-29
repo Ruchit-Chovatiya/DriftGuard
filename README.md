@@ -4,9 +4,9 @@ DriftGuard helps a fleet operator triage abnormal vehicle telemetry. It shows th
 
 ## Judge demo
 
-[Open the judge guide](docs/JUDGE-GUIDE.md) for local setup, evaluation, and pipeline access. The judge candidate opens paused and includes a 10-truck, 34-second synthetic replay with fleet triage, sensor thresholds, and maintenance incidents.
+[Open the judge guide](docs/JUDGE-GUIDE.md) for local setup, evaluation, and pipeline access. The public demo opens paused and includes a three-truck, 34-second synthetic replay with fleet triage, sensor thresholds, and maintenance incidents.
 
-Use the **11s** forecast, **23s** threshold crossing, and **24s** stale-feed markers. Select TRUCK_005 for voltage sag and recovery or TRUCK_006 for abrupt transmission overheating. [Evaluation and reproduction](docs/EVALUATION.md) · [Condense verification status](docs/CONDENSE.md) · [Demo script](docs/DEMO-SCRIPT.md).
+Use the **11s** forecast, **23s** threshold crossing, and **24s** stale-feed markers. TRUCK_001 shows overheating, TRUCK_002 is the steady reference, and TRUCK_003 demonstrates an interrupted feed. [Evaluation and reproduction](docs/EVALUATION.md) · [Condense verification status](docs/CONDENSE.md) · [Demo script](docs/DEMO-SCRIPT.md).
 
 [Open the current public Vercel release](https://driftguard-replay.vercel.app/).
 
@@ -19,7 +19,7 @@ docker compose up -d --build --wait
 docker compose run --rm simulator
 ```
 
-The second command sends one three-truck, 34-second run of synthetic telemetry. To run the extended judge scenario, run `docker compose run --rm simulator python -m simulation.publish_kafka --extended` instead. Start it alongside the React development dashboard to watch readings and alerts arrive. The API is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+The second command sends one three-truck, 34-second run of synthetic telemetry. To run the separate ten-truck evaluation scenario, run `docker compose run --rm simulator python -m simulation.publish_kafka --extended` instead. Start it alongside the React development dashboard to watch readings and alerts arrive. The API is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
 ```powershell
 cd frontend
@@ -62,7 +62,7 @@ Open the address printed by Vite. From the repository root in a third terminal, 
 .\.venv\Scripts\python -m simulation.replay
 ```
 
-Generate the checked-in 10-truck browser fixture with the same scoring code:
+Generate the checked-in three-truck browser fixture with the same scoring code:
 
 ```powershell
 .\.venv\Scripts\python -m simulation.replay --export

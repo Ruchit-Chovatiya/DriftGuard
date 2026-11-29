@@ -13,11 +13,11 @@
 
 The processor derives an ID from `input-topic:partition:offset` and carries it unchanged to the outputs. The raw event’s broker position supplies that input ID. A baseline shows matching processed and health outputs with no alert. An interrupted feed shows the last matched event and continued traffic from other trucks. Missing readings have no input event to correlate. The dashboard derives stale status from elapsed time.
 
-**Verified locally.** [Sanitized local Kafka trace](local-kafka-trace.json) records collection time in UTC, scenario version and 324 input/processed/health records plus 94 alert events. It includes matched baseline, crossing and interrupted-feed cases. The SQLite/FastAPI path returned the same health and alert totals and marked TRUCK_003 stale.
+**Verified locally.** [Sanitized local Kafka trace](local-kafka-trace.json) for the extended ten-truck evaluation records collection time in UTC, scenario version and 324 input/processed/health records plus 94 alert events. It includes matched baseline, crossing and interrupted-feed cases. The SQLite/FastAPI path returned the same health and alert totals and marked TRUCK_003 stale.
 
 ## Authorized Condense run
 
-**Pending evidence.** This workspace has no verified Condense pipeline URL, viewer invitation, broker connection, or authorized run capture. No Condense run or judge-access test was performed. The public app fixture is labeled synthetic.
+**Partial evidence.** An operator-provided [three-truck Condense log excerpt](CONDENSE-LOG-EVIDENCE.md) shows publish, scoring, health storage, and matching alert IDs. Direct topic verification, a timestamped capture of the three-truck run, a pipeline-specific URL, and judge viewer access remain pending. The browser fixture is labeled synthetic.
 
 1. The workspace owner grants run access to an operator and read-only pipeline/topic access to judges. Record the exact pipeline URL, workspace/project name, and access path. Verify access in a judge or second viewer session. If direct access is unavailable, prepare a judge-approved recording and the sanitized trace.
 2. Provision separate input, processed, health and alert topics for **one run**. The sample tools are for isolated topics. The local sender can create topics in a local sandbox. Use the Condense workspace’s provisioning process for its topics.
@@ -25,9 +25,9 @@ The processor derives an ID from `input-topic:partition:offset` and carries it u
 4. Deploy or start the DriftGuard processor in the authorized environment. Run the following against the isolated topics after confirming the startup offsets and access.
 
    ```sh
-   python -m streaming.processor --offset-reset earliest --limit 324
+   python -m streaming.processor --offset-reset earliest --limit 79
    # In a second authorized session
-   python -m simulation.publish_kafka --extended
+   python -m simulation.publish_kafka
    # After outputs finish
    python -m simulation.capture_trace --source authorized-condense --output condense-trace.json
    ```
@@ -35,3 +35,5 @@ The processor derives an ID from `input-topic:partition:offset` and carries it u
 5. Verify the trace against the actual Condense pipeline and topic viewer, including the matching IDs, counts, and dropout observation. The exporter aliases topic names and emits only sample IDs, risk, priority, elapsed time, and counts. It omits payloads, credentials, broker addresses, and workspace URLs. The source flag records an operator-supplied label. Attach independent provenance from the approved workspace and record run time, source and scenario version before using the words **Recorded from Condense**. Verify any replay fixture against the captured run separately.
 
 **Submission handoff fields** · Condense pipeline URL · Verified viewer instructions · Run date UTC · Scenario version · Sanitized evidence file · Reviewer.
+
+For the separate ten-truck evaluation, use a processor limit of 324 and pass `--extended` to both the publisher and the trace exporter.

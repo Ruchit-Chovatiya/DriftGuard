@@ -9,6 +9,18 @@ from config import STALE_AFTER_SECONDS
 from simulation.telemetry import CLEAN_BASELINES, DROPOUT, FAULT_EPISODES, NEAR_THRESHOLD_CASES, SCENARIO_VERSION
 
 
+def measure_dropout(frames):
+    last_seen = max(frame["second"] for frame in frames
+                    if any(event["asset_id"] == DROPOUT["asset"] for event in frame["health"]))
+    stale_at = next(frame["second"] for frame in frames
+                    if frame["second"] - last_seen > STALE_AFTER_SECONDS)
+    return {
+        "asset": DROPOUT["asset"],
+        "lastReading": last_seen,
+        "staleSecond": stale_at,
+        "delaySeconds": stale_at - last_seen,
+    }
+
 def measure(frames):
     health = {(event["asset_id"], f["second"]): event for f in frames for event in f["health"]}
     alert_events = [(f["second"], event) for f in frames for event in f["alerts"]]
@@ -36,8 +48,6 @@ def measure(frames):
         })
 
     baseline_events = [event for _, event in alert_events if event["asset_id"] in CLEAN_BASELINES]
-    last_seen = max(second for asset, second in health if asset == DROPOUT["asset"])
-    stale_at = next(f["second"] for f in frames if f["second"] - last_seen > STALE_AFTER_SECONDS)
     return {
         "scenarioVersion": SCENARIO_VERSION,
         "source": "synthetic",
@@ -64,20 +74,15 @@ def measure(frames):
             "second": 25,
             "risk": health[("TRUCK_005", 25)]["risk_level"],
         },
-        "dropout": {
-            "asset": DROPOUT["asset"],
-            "lastReading": last_seen,
-            "staleSecond": stale_at,
-            "delaySeconds": stale_at - last_seen,
-        },
+        "dropout": measure_dropout(frames),
     }
 
 
 if __name__ == "__main__":
-    from simulation.replay import judge_frames
+    from simulation.replay import synthetic_frames
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
     with redirect_stdout(sys.stderr):
-        results = measure(judge_frames())
+        results = measure(synthetic_frames(extended=True))
     print(json.dumps(results, indent=2))

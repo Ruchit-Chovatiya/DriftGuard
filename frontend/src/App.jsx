@@ -418,7 +418,7 @@ export default function App() {
           <Stat title="Alert events" value={fmt(overview?.total_alert_events, 0)} note="Individual stored events" icon={Bell} />
         </div>
         <Panel id="vehicles" title="Fleet triage" icon={Truck}>
-          <div className="vehicle-grid triage-grid">
+          <div className={`vehicle-grid triage-grid${REPLAY_MODE ? " replay-triage" : ""}`}>
             {vehicles.map(item => {
               const status = dataStatus(item)
               const hasForecast = forecastAssets.has(item.asset_id)

@@ -82,6 +82,7 @@ main :where(button, input, select, summary):focus-visible, .sidebar a:focus-visi
 }
 
 .triage-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.triage-grid.replay-triage { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .triage-grid .vehicle-card { min-width: 0; padding: 12px; }
 .triage-grid .vehicle-top { flex-wrap: wrap; }
 .triage-grid .vehicle-card > small {
@@ -148,7 +149,7 @@ main :where(button, input, select, summary):focus-visible, .sidebar a:focus-visi
   .operator-view { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  .triage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .triage-grid, .triage-grid.replay-triage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .playback-row .replay-clock { margin-left: 0; }
   .connection small { display: block; }
   .chart-toolbar label { align-items: flex-start; flex-direction: column; }
