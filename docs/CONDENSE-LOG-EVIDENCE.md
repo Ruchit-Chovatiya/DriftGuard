@@ -1,40 +1,25 @@
-# DriftGuard Live log evidence
+# Condense runtime evidence
 
-| Field | Evidence |
-| --- | --- |
-| Source | Operator-provided **DriftGuard Live → Logs** excerpt from the Condense console |
-| Reviewed | 2026-11-29 |
-| Run date and time | Unavailable in the excerpt. The publisher logs elapsed seconds. |
-| Deployment context | Earlier Condense screenshot showed DriftGuard Live v1.0.0. The excerpt has no deployment ID or commit SHA. |
-| Scenario | Three-truck, 34-second synthetic run. Exact source revision and scenario tag are unverified. |
-| Console access | Operator opened the running connector from [Pipelines](https://app.condense.io/pipelines). A direct judge link and viewer permissions are unverified. |
+The **DriftGuard Live v1.0.0** transform showed **Running** in the DriftGuard workspace. Its **Logs** panel exported a record of five complete cycles of the deployment's three-truck synthetic replay. The export was downloaded on **29 November 2026 at 14:21:36 UTC**. [Sanitized capture summary](condense-runtime-observations.json) · [Viewer navigation](CONDENSE.md)
 
-## Topics and counts
+## What the logs show
 
-Topic names below use aliases. The operator evidence keeps the original names.
+| Observation | Per cycle | Across 5 cycles |
+| --- | ---: | ---: |
+| Raw readings published | 79 | 395 |
+| Scoring log entries | 79 | 395 |
+| Distinct health event IDs stored | 79 | 395 |
+| Alert IDs that also appear in health storage | 24 | 120 |
 
-| Evidence | Topic | Count |
-| --- | --- | ---: |
-| Publisher summary | `input` | 79 readings |
-| Processor log | Scoring lines covering TRUCK_001, TRUCK_002, and TRUCK_003 | 79 readings |
-| Writer log | `health` | 79 distinct input-derived event IDs |
-| Writer log | `alerts` | 24 distinct input-derived event IDs |
+Each cycle contains 35 scored readings for TRUCK_001, 35 for TRUCK_002, and nine for TRUCK_003. The publisher reports three readings per second through T+8 s, then two per second through T+34 s.
 
-All 24 alert IDs are also present in the health log. The health IDs point to a contiguous range, offsets 24411–24489 on raw partition 0. The excerpt does not show the separate processed-telemetry output topic.
+## Representative cycle
 
-## Sample cases
-
-The health and alert ID matches are explicit in the writer logs. Truck and elapsed second are associated by aligning the publisher's per-second counts, the sequential processor log, and the contiguous raw offsets. The excerpt has no raw Kafka payloads to verify those associations directly.
-
-| Case | Elapsed | Input-derived ID | Health | Stored alert |
+| Truck and case | Replay time | Input-derived ID | Scored health | Matching alert stored |
 | --- | ---: | --- | --- | --- |
-| TRUCK_002 steady baseline | 0 s | `input:0:24412` | Normal, 100 | None observed |
-| TRUCK_001 first forecast | 11 s | `input:0:24442` | Normal, one early warning | Same ID |
-| TRUCK_001 first rule warning | 23 s | `input:0:24466` | Warning, 70 | Same ID |
-| TRUCK_003 last scored reading | 8 s | `input:0:24437` | Normal, 100 | None observed |
+| TRUCK_002 steady baseline | 0 s | `input:0:33418` | 100, normal | No |
+| TRUCK_003 last reading | 8 s | `input:0:33443` | 100, normal | No |
+| TRUCK_001 coolant forecast | 11 s | `input:0:33448` | 100, normal, one early warning | Yes |
+| TRUCK_001 observed coolant warning | 23 s | `input:0:33472` | 70, warning | Yes |
 
-The excerpt has nine consecutive TRUCK_003 readings through 8 s. Other trucks continued through 34 s. A Condense-side freshness transition is not captured in this log.
-
-## Remaining evidence
-
-Capture the run date and connector identity from a timestamped view, and confirm sample IDs directly in the raw, health, and alert topics. The public ten-truck replay includes these three scenario roles and remains labeled synthetic. The separate ten-truck trace remains labeled local Kafka. Direct topic verification and judge viewer access remain pending.
+The health and alert logs record the corresponding event IDs explicitly. Truck and elapsed-time associations come from aligning the per-second publisher counts and scoring sequence to the contiguous IDs. The raw logs give no per-event wall-clock timestamp, raw Kafka payload, or separate processed-topic record. The stale indicator is calculated by the dashboard from elapsed time after the last reading. The ten-truck public replay and [local Kafka trace](local-kafka-trace.json) are separate runs.

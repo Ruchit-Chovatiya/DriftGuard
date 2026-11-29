@@ -27,7 +27,7 @@ The processor derives an ID from `input-topic:partition:offset` and carries it u
 
 ## Repeat the Condense verification
 
-An operator-provided [three-truck Condense log excerpt](CONDENSE-LOG-EVIDENCE.md) shows publishing, scoring, health storage, and matching alert IDs. Direct raw and transformed topic verification and the original run timestamp remain unverified. The browser fixture is a separate synthetic replay.
+The [Condense runtime log capture](CONDENSE-LOG-EVIDENCE.md) shows five complete three-truck cycles, including publishing, scoring, health storage, and matching alert IDs. The capture records the download time. Direct raw and transformed topic verification and per-event wall-clock times remain unverified. The browser fixture is a separate synthetic replay.
 
 1. Confirm an operator can run the deployment and inspect Kafka topics in an isolated workspace. Use the viewer path above for read-only inspection of the deployment and logs.
 2. Provision separate input, processed, health and alert topics for **one run**. The sample tools are for isolated topics. The local sender can create topics in a local sandbox. Use the Condense workspace’s provisioning process for its topics.

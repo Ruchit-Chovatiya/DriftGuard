@@ -1,0 +1,113 @@
+{
+  "source": "Condense Pipelines / DriftGuard / DriftGuard Live / Logs",
+  "deploymentVersion": "1.0.0",
+  "downloadedUtc": "2026-11-29T14:21:36+00:00",
+  "scenario": "Three simulated trucks over 34 elapsed seconds",
+  "cycles": [
+    {
+      "cycle": 1,
+      "published": 79,
+      "scored": 79,
+      "storedHealth": 79,
+      "storedAlertIds": 24,
+      "alertsWithMatchingHealthId": 24,
+      "scoredByTruck": {
+        "TRUCK_001": 35,
+        "TRUCK_002": 35,
+        "TRUCK_003": 9
+      }
+    },
+    {
+      "cycle": 2,
+      "published": 79,
+      "scored": 79,
+      "storedHealth": 79,
+      "storedAlertIds": 24,
+      "alertsWithMatchingHealthId": 24,
+      "scoredByTruck": {
+        "TRUCK_001": 35,
+        "TRUCK_002": 35,
+        "TRUCK_003": 9
+      }
+    },
+    {
+      "cycle": 3,
+      "published": 79,
+      "scored": 79,
+      "storedHealth": 79,
+      "storedAlertIds": 24,
+      "alertsWithMatchingHealthId": 24,
+      "scoredByTruck": {
+        "TRUCK_001": 35,
+        "TRUCK_002": 35,
+        "TRUCK_003": 9
+      }
+    },
+    {
+      "cycle": 4,
+      "published": 79,
+      "scored": 79,
+      "storedHealth": 79,
+      "storedAlertIds": 24,
+      "alertsWithMatchingHealthId": 24,
+      "scoredByTruck": {
+        "TRUCK_001": 35,
+        "TRUCK_002": 35,
+        "TRUCK_003": 9
+      }
+    },
+    {
+      "cycle": 5,
+      "published": 79,
+      "scored": 79,
+      "storedHealth": 79,
+      "storedAlertIds": 24,
+      "alertsWithMatchingHealthId": 24,
+      "scoredByTruck": {
+        "TRUCK_001": 35,
+        "TRUCK_002": 35,
+        "TRUCK_003": 9
+      }
+    }
+  ],
+  "sampleCases": [
+    {
+      "truck": "TRUCK_002",
+      "second": 0,
+      "score": 100,
+      "risk": "NORMAL",
+      "earlyWarnings": 0,
+      "healthEventId": "input:0:33418",
+      "storedAlertWithSameEventId": false
+    },
+    {
+      "truck": "TRUCK_003",
+      "second": 8,
+      "score": 100,
+      "risk": "NORMAL",
+      "earlyWarnings": 0,
+      "healthEventId": "input:0:33443",
+      "storedAlertWithSameEventId": false
+    },
+    {
+      "truck": "TRUCK_001",
+      "second": 11,
+      "score": 100,
+      "risk": "NORMAL",
+      "earlyWarnings": 1,
+      "healthEventId": "input:0:33448",
+      "storedAlertWithSameEventId": true
+    },
+    {
+      "truck": "TRUCK_001",
+      "second": 23,
+      "score": 70,
+      "risk": "WARNING",
+      "earlyWarnings": 0,
+      "healthEventId": "input:0:33472",
+      "storedAlertWithSameEventId": true
+    }
+  ],
+  "sampleCaseAssociation": "Truck and elapsed time were associated with health IDs by aligning publisher counts, scoring order and contiguous input offsets. Health-to-alert matches use the exact event ID, with the topic aliased to input.",
+  "limits": "This is an allowlisted summary of the runtime logs. The export has no per-line timestamps, raw Kafka payloads, or separate processed-topic records."
+}

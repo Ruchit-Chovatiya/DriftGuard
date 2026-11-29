@@ -2,6 +2,8 @@
 
 **Project** · DriftGuard AI, a fleet maintenance assistant for delivery dispatchers.
 
+**Team** · DriftGuard · CFG-MKP8. Pratixa Jayani (leader), Kuldip Gohel, and Ruchit Chovatiya. The team leader's contact belongs in the organizer's submission form.
+
 **Public application** · [Open the Vercel dashboard](https://driftguard-replay.vercel.app/). It automatically replays 34 seconds of synthetic readings for ten trucks. Refresh to start a new run.
 
 **Condense pipeline** · Open [Condense Pipelines](https://app.condense.io/pipelines), select workspace **DriftGuard**, and open **DriftGuard Live**. Version **1.0.0** was observed running in the workspace. Sign in with the account assigned to the workspace as a Viewer. [Exact navigation, access requirements, and evidence](CONDENSE.md)
@@ -14,7 +16,7 @@
 
 ## Evidence
 
-- [Condense log evidence](CONDENSE-LOG-EVIDENCE.md) documents the operator’s three-truck run. It shows 79 published readings, 79 stored health records, and 24 stored alerts with matching health IDs.
+- [Condense log evidence](CONDENSE-LOG-EVIDENCE.md) covers five complete three-truck cycles. It shows 395 published readings, 395 stored health records, and 120 stored alerts with matching health IDs.
 - The [local Kafka trace](local-kafka-trace.json) follows input IDs into processed, health, and alert messages for the separate ten-truck run.
 - The [synthetic evaluation](EVALUATION.md) documents the detected episodes, warning lead time, clean controls, and stale feed. [Architecture](../README.md#architecture) · [Setup and reproduction](REPRODUCIBILITY.md) · [Attribution and disclosures](CREDITS.md)
 
