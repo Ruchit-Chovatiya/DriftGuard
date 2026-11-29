@@ -6,6 +6,8 @@
 
 **Public application** · [Open the Vercel dashboard](https://driftguard-replay.vercel.app/). It automatically replays 34 seconds of synthetic readings for ten trucks. Refresh to start a new run.
 
+**Demo video** · [Download the narrated judge walkthrough](https://github.com/Ruchit-Chovatiya/DriftGuard/releases/download/judge-demo/DriftGuard-Judge-Demo.mp4). It shows the fleet workflow, simulated sensor readings, and maintenance output in Vercel, followed by the running three-truck Condense deployment. The two recordings show separate synthetic runs.
+
 **Condense pipeline** · Open [Condense Pipelines](https://app.condense.io/pipelines), select workspace **DriftGuard**, and open **DriftGuard Live**. Version **1.0.0** was observed running in the workspace. Sign in with the account assigned to the workspace as a Viewer. [Exact navigation, access requirements, and evidence](CONDENSE.md)
 
 ## What to check

@@ -8,6 +8,8 @@
 
 DriftGuard Live **v1.0.0** showed **Running** in the workspace on 29 November 2026. The deployment panel identifies the transform's source branch as `codex/condense-runtime`. The public repository documents the underlying streaming components and their replay equivalent.
 
+The [narrated Condense recording](https://github.com/Ruchit-Chovatiya/DriftGuard/releases/download/judge-demo/DriftGuard-Condense-Pipeline.mp4) shows the running replica and its network activity. The [log evidence](CONDENSE-LOG-EVIDENCE.md) documents the observed event counts and matching IDs.
+
 A judge needs the **Viewer** role in the DriftGuard workspace. The workspace operator can open the deployment. Access from a separate judge account has yet to be verified. [Condense pipeline permissions](https://docs.zeliot.in/condense/condense-app-getting-started/pipelines)
 
 ## Implemented message path

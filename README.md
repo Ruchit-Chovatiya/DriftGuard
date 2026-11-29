@@ -2,7 +2,7 @@
 
 DriftGuard helps delivery fleet dispatchers prioritize maintenance while trucks are on the road. It turns sensor readings into explainable health assessments, early threshold forecasts, and maintenance incidents. Dispatchers can inspect the affected system on a truck diagram and look up nearby service options.
 
-**[Open the public dashboard](https://driftguard-replay.vercel.app/)** · **[Judge guide](docs/JUDGE-GUIDE.md)** · **[Condense access](docs/CONDENSE.md)**
+**[Download the judge demo video](https://github.com/Ruchit-Chovatiya/DriftGuard/releases/download/judge-demo/DriftGuard-Judge-Demo.mp4)** · **[Open the public dashboard](https://driftguard-replay.vercel.app/)** · **[Judge guide](docs/JUDGE-GUIDE.md)** · **[Condense access](docs/CONDENSE.md)**
 
 ## Explore the dashboard
 
