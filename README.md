@@ -126,4 +126,4 @@ The [pipeline configuration guide](docs/CONDENSE.md) lists the topic and consume
 
 - Health scores use demonstration thresholds. Trend forecasts estimate sensor crossings from recent readings. Production maintenance decisions require validated vehicle thresholds and inspection.
 - The inherited Isolation Forest is experimental and scoped to its reference vehicle, TRUCK_001.
-- The original project and archive supplied inherited processing, application, and model assets. The truck illustration was generated for DriftGuard. Codex assisted with integration, interface updates, tests, and documentation. Copyright ownership and redistribution rights for inherited assets are pending confirmation. [Submission details and disclosures](docs/DEMO-SCRIPT.md)
+- The original project and archive supplied inherited processing, application, and model assets. The truck illustration was generated for DriftGuard. Codex assisted with integration, interface updates, tests, and documentation. Copyright ownership and redistribution rights for inherited assets are pending confirmation. 
