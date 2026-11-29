@@ -2,13 +2,13 @@
 
 DriftGuard helps a fleet operator triage abnormal vehicle telemetry. It shows the latest vehicle state, time-series traces, sensor evidence, maintenance alerts and forecasts of configured warning thresholds.
 
-## Public replay
+## Judge demo
 
-[Open the public fleet replay on Vercel](https://driftguard-replay.vercel.app/).
+[Open the judge guide](docs/JUDGE-GUIDE.md) for local setup, evaluation, and pipeline access. The judge candidate opens paused and includes a 10-truck, 34-second synthetic replay with fleet triage, sensor thresholds, and maintenance incidents.
 
-The production frontend plays a 34-second synthetic scenario and works without an API. It includes 10 trucks, 324 scored readings, and 88 maintenance alert events. Pause or restart the replay, choose a truck, and inspect its sensor history, evidence, and alerts. The alert center supports priority filters and paging through matching events.
+Use the **11s** forecast, **23s** threshold crossing, and **24s** stale-feed markers. Select TRUCK_005 for voltage sag and recovery or TRUCK_006 for abrupt transmission overheating. [Evaluation and reproduction](docs/EVALUATION.md) · [Condense verification status](docs/CONDENSE.md) · [Demo script](docs/DEMO-SCRIPT.md).
 
-The coolant forecast for **TRUCK_001** first appears at 11 seconds. The simulated truck reaches the configured 100 °C warning at 23 seconds. The 12-second lead is measured on this deterministic replay. **TRUCK_002** provides the steady reference and **TRUCK_003** simulates an interrupted feed.
+[Open the current public Vercel release](https://driftguard-replay.vercel.app/).
 
 ## Run the local Kafka pipeline
 
@@ -19,7 +19,7 @@ docker compose up -d --build --wait
 docker compose run --rm simulator
 ```
 
-The second command sends one 34-second run of synthetic telemetry. Start it alongside the React development dashboard to watch readings and alerts arrive. The API is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+The second command sends one three-truck, 34-second run of synthetic telemetry. To run the extended judge scenario, run `docker compose run --rm simulator python -m simulation.publish_kafka --extended` instead. Start it alongside the React development dashboard to watch readings and alerts arrive. The API is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
 ```powershell
 cd frontend

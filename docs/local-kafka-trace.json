@@ -1,0 +1,59 @@
+{
+  "source": "local-kafka",
+  "captureUtc": "2026-11-29T11:21:46+00:00",
+  "runStartedUtc": "2026-11-29T11:14:54+00:00",
+  "scenarioVersion": "fleet-maintenance-v2",
+  "counts": {
+    "input": {
+      "events": 324,
+      "uniqueEventIds": 324
+    },
+    "processed": {
+      "events": 324,
+      "uniqueEventIds": 324
+    },
+    "health": {
+      "events": 324,
+      "uniqueEventIds": 324
+    },
+    "alerts": {
+      "events": 94,
+      "uniqueEventIds": 94
+    }
+  },
+  "cases": [
+    {
+      "case": "clean baseline",
+      "asset": "TRUCK_002",
+      "second": 0,
+      "eventId": "input:0:1",
+      "processedMatched": true,
+      "healthRisk": "NORMAL",
+      "alertPriority": null
+    },
+    {
+      "case": "coolant threshold crossing",
+      "asset": "TRUCK_001",
+      "second": 23,
+      "eventId": "input:0:216",
+      "processedMatched": true,
+      "healthRisk": "WARNING",
+      "alertPriority": "HIGH"
+    },
+    {
+      "case": "last reading before interruption",
+      "asset": "TRUCK_003",
+      "second": 8,
+      "eventId": "input:0:82",
+      "processedMatched": true,
+      "healthRisk": "NORMAL",
+      "alertPriority": null
+    }
+  ],
+  "inputContinuity": {
+    "interruptedAsset": "TRUCK_003",
+    "lastReadingSecond": 8,
+    "subsequentReadings": 0,
+    "fleetObservedThroughSecond": 34
+  }
+}

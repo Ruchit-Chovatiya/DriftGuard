@@ -10,9 +10,11 @@ from uuid import uuid4
 
 from backend.database import get_connection, init_db, save_alert_event, save_health_event
 from ml.anomaly_detector import VehicleAnomalyDetector
-from ml.health_score import RULES
+from config import STALE_AFTER_SECONDS
+from ml.health_score import rule_thresholds
 from ml.trend_analysis import PredictiveTrendEngine
-from simulation.telemetry import telemetry_frames
+from simulation.evaluate import measure
+from simulation.telemetry import FAULT_EPISODES, telemetry_frames
 from streaming.telemetry import analyse_telemetry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,10 +37,15 @@ def replay_frames(start, run_id, *, extended=False):
         yield {"second": second, "timestamp": timestamp.isoformat(), "health": health, "alerts": alerts}
 
 
-def export():
+def judge_frames():
     start = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    frames = list(replay_frames(start, "replay", extended=True))
-    threshold = next(rule[3] for rule in RULES["cooling"] if rule[0] == COOLANT_FIELD)
+    return list(replay_frames(start, "replay", extended=True))
+
+
+def export():
+    frames = judge_frames()
+    thresholds = rule_thresholds()
+    threshold = thresholds[COOLANT_FIELD]["warning"]
     forecast_second = None
     crossing_second = None
     for frame in frames:
@@ -48,8 +55,8 @@ def export():
         if crossing_second is None and truck["telemetry"][COOLANT_FIELD] >= threshold:
             crossing_second = frame["second"]
 
-    if forecast_second is None or crossing_second is None or forecast_second >= crossing_second:
-        raise RuntimeError("Replay must show a coolant forecast before the threshold crossing")
+    if (forecast_second, crossing_second) != (11, 23):
+        raise RuntimeError("TRUCK_001 must forecast at 11s and cross the threshold at 23s.")
 
     comparison = {
         "assetId": "TRUCK_001",
@@ -57,7 +64,17 @@ def export():
         "forecastSecond": forecast_second,
         "crossingSecond": crossing_second,
     }
-    payload = {"frames": frames, "comparison": comparison}
+    results = measure(frames)
+    payload = {
+        "source": "synthetic",
+        "scenarioVersion": results["scenarioVersion"],
+        "staleAfterSeconds": STALE_AFTER_SECONDS,
+        "frames": frames,
+        "comparison": comparison,
+        "dropout": results["dropout"],
+        "thresholds": thresholds,
+        "focusSensors": {e["asset"]: e["sensor"] for e in FAULT_EPISODES},
+    }
     BROWSER_FIXTURE.write_text(json.dumps(payload, allow_nan=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Exported {len(frames)} frames. Forecast at {forecast_second}s, threshold at {crossing_second}s.")
 

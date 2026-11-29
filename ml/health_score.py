@@ -66,6 +66,14 @@ RULES = {
 }
 
 
+def rule_thresholds():
+    return {
+        field: {"warning": warning, "critical": critical, "direction": direction}
+        for rules in RULES.values()
+        for field, _, direction, warning, critical, _ in rules
+    }
+
+
 # =====================================================
 # SAFE SENSOR VALUE EXTRACTION
 # =====================================================
@@ -133,6 +141,8 @@ def evaluate_component(record, rules):
             issues.append({
 
                 "parameter": label,
+
+                "sensor_field": field,
 
                 "value": round(value, 2),
 

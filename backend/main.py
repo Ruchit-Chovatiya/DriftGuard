@@ -14,6 +14,9 @@ from contextlib import closing, asynccontextmanager
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+from config import STALE_AFTER_SECONDS
+from ml.health_score import rule_thresholds
+
 from backend.database import (
     get_connection,
     init_db,
@@ -108,7 +111,7 @@ def add_freshness(event, now=None):
 
             event["data_status"] = "CLOCK_MISMATCH"
 
-        elif age <= 15:
+        elif age <= STALE_AFTER_SECONDS:
 
             event["data_status"] = "RECENT"
 
@@ -309,7 +312,9 @@ def fleet_overview():
         "total_alert_events":
             summary["alert_records"],
 
-        "current_early_warnings": len(active_warnings(vehicles, now))
+        "current_early_warnings": len(active_warnings(vehicles, now)),
+        "stale_after_seconds": STALE_AFTER_SECONDS,
+        "sensor_thresholds": rule_thresholds(),
 
     }
 

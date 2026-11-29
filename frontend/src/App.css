@@ -44,3 +44,112 @@
   opacity: 0.5;
   cursor: default;
 }
+
+.topbar p { margin: 0.35rem 0 0; }
+section[id], header[id] { scroll-margin-top: 64px; }
+
+.replay-controls { display: grid; }
+.playback-row, .timeline-markers, .chart-toolbar, .threshold-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.playback-row .replay-clock { margin-left: auto; }
+.speed-control, .chart-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #b8c8da;
+  font-size: 12px;
+}
+.timeline { display: grid; gap: 0.25rem; }
+.timeline label { font-size: 12px; color: #c7d9ea; }
+.timeline input { width: 100%; min-height: 28px; accent-color: var(--cyan); cursor: pointer; }
+.timeline-markers button {
+  color: #d9e6f4;
+  background: #101e2e;
+  border: 1px solid #385469;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  font-size: 12px;
+}
+.timeline-markers button[aria-current] { border-color: var(--cyan); background: #17364b; }
+.replay-result { margin: 0; color: #9ce8f9; font-size: 13px; }
+main :where(button, input, select, summary):focus-visible, .sidebar a:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+.triage-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.triage-grid .vehicle-card { min-width: 0; padding: 12px; }
+.triage-grid .vehicle-top { flex-wrap: wrap; }
+.triage-grid .vehicle-card > small {
+  display: block;
+  min-height: 2.5em;
+  margin: 0.4rem 0;
+  color: #b8c8da;
+  font-size: 11px;
+}
+.triage-grid .vehicle-foot { font-size: 10px; font-weight: 650; }
+.operator-view { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; }
+.operator-view > section { min-width: 0; }
+.chart-toolbar { justify-content: space-between; }
+.chart-toolbar select { max-width: 100%; }
+.current-reading { white-space: nowrap; font-size: 13px; color: #d8e8f4; }
+.current-reading strong { font-size: 26px; color: var(--cyan); }
+.current-reading .subtle { display: block; }
+.threshold-legend { padding: 0 0 4px; font-size: 12px; }
+.chart { height: clamp(260px, 34vw, 430px); min-width: 0; }
+.vehicle-states { display: grid; gap: 0.45rem; }
+.vehicle-states > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  color: #d8e8f4;
+  font-size: 12px;
+}
+.last-seen { font-size: 12px; color: var(--muted); }
+.operator-view h3 { margin: 1rem 0 0.5rem; font-size: 14px; }
+.forecast-evidence { font-size: 12px; line-height: 1.6; color: #e3c788; }
+
+.reading-details { margin-top: 0.8rem; color: #b7cde0; font-size: 12px; }
+.reading-details summary, .incident summary { cursor: pointer; }
+.reading-details summary svg { display: inline-block; vertical-align: middle; color: var(--cyan); }
+.reading-details[open] > summary { margin-bottom: 0.6rem; }
+.secondary-panel > .reading-details { margin: 0; }
+.reading-table { max-height: 15rem; overflow: auto; }
+.reading-table table { width: 100%; border-collapse: collapse; }
+.reading-table th, .reading-table td { padding: 0.45rem; text-align: left; border-bottom: 1px solid var(--line); }
+.incident {
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: #0c1623;
+}
+.incident summary { font-size: 13px; }
+.incident summary > span { display: inline-block; vertical-align: middle; }
+.incident summary .badge { margin: 0.25rem 0 0.25rem 0.5rem; }
+.incident small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.incident ol { max-height: 15rem; overflow: auto; padding-left: 1.5rem; margin: 0.6rem 0 0; }
+.incident li { padding: 0.4rem 0; border-top: 1px solid var(--line); font-size: 12px; }
+
+@media (max-width: 1200px) {
+  .triage-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .triage-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .operator-view { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .triage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .playback-row .replay-clock { margin-left: 0; }
+  .connection small { display: block; }
+  .chart-toolbar label { align-items: flex-start; flex-direction: column; }
+}
