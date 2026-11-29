@@ -34,6 +34,7 @@ export default function FleetOverview({ vehicles, formatTime, loading }) {
           <input type="search" aria-label="Search trucks" placeholder="Search trucks" value={search} onChange={event => setSearch(event.target.value)} />
         </label>
       }>
+        <p className="panel-note fleet-order">Sorted by current condition, with trucks needing attention first.</p>
         <div className="fleet-columns" aria-hidden="true"><span>Vehicle</span><span>Health</span><span>Attention</span><span /></div>
         <ul className="fleet-list">
           {visible.map(item => {

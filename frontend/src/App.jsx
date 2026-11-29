@@ -14,12 +14,12 @@ const VehicleDetail = lazy(() => import('./VehicleDetail'))
 const ServiceFinder = lazy(() => import('./ServiceFinder'))
 
 function ReplayStatus({ replay }) {
-  const end = replay.frames?.length - 1
+  const progress = replay.finished ? `${replay.step}s · Complete` : `${replay.step}s / ${replay.frames?.length - 1}s`
   return (
     <span className="source-pill">
       <Activity size={13} aria-hidden="true" />
       <strong>Synthetic replay</strong>
-      <span className="source-progress">{replay.error ? 'Unavailable' : !replay.frames ? 'Loading' : replay.finished ? 'Complete' : `${replay.step}s / ${end}s`}</span>
+      <span className="source-progress">{replay.error ? 'Unavailable' : !replay.frames ? 'Loading' : progress}</span>
     </span>
   )
 }
@@ -106,7 +106,7 @@ export default function App() {
 
   const titles = { fleet: 'Fleet Overview', detail: detailsId, alerts: 'Alerts', service: 'Service Finder' }
   const subtitles = {
-    fleet: 'See which vehicles need attention and why.',
+    fleet: REPLAY_MODE ? 'This synthetic replay covers 10 trucks. The separate Condense test covered 3.' : 'See which vehicles need attention and why.',
     detail: current?.asset.make_model || 'Vehicle condition and service evidence',
     alerts: 'Review active and past vehicle incidents.',
     service: 'Find a garage suited to the vehicle’s service needs.',

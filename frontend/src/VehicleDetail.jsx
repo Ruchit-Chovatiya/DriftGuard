@@ -197,11 +197,6 @@ export default function VehicleDetail({ vehicle, vehicles, readings, historyErro
         readings={readings} threshold={thresholds?.[field]} formatTime={formatTime} now={now}
         gapMs={replayMode ? 1000 : staleAfter * 1000} error={historyError} />
       <VehicleIncidents id={asset.asset_id} replayMode={replayMode} replayAlerts={replayAlerts} formatTime={formatTime} />
-      <details className="panel reading-details diagnostics">
-        <summary>Diagnostics and experimental ML</summary>
-        <p>{(asset.diagnostic_explanations || []).map(item => `${item.code} · ${item.description}`).join(' · ') || 'No diagnostic trouble code reported.'}</p>
-        <Badge status={asset.ml_status} /><p>{asset.ml_explanation || 'ML output is unavailable for this vehicle.'}</p>
-      </details>
     </>
   )
 }

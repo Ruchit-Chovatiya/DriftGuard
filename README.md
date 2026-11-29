@@ -6,6 +6,8 @@ DriftGuard helps a fleet operator triage abnormal vehicle telemetry. It shows th
 
 [Open the judge guide](docs/JUDGE-GUIDE.md) for local setup, evaluation, and pipeline access. The public demo automatically plays a ten-truck, 34-second synthetic replay with Fleet Overview, Vehicle Detail, Alerts, and Service Finder.
 
+The Condense test logs cover a separate three-truck run. Reloading the public demo starts the synthetic replay at 0 seconds. Navigating within the demo keeps the shared clock running.
+
 TRUCK_001’s Sensor History marks the **11s** forecast and **23s** threshold crossing. TRUCK_002 is the steady reference. TRUCK_003’s interrupted feed goes stale at **24s**, with its last reading marked at **8s**. [Evaluation and reproduction](docs/EVALUATION.md) · [Condense verification status](docs/CONDENSE.md) · [Demo script](docs/DEMO-SCRIPT.md).
 
 [Open the current public Vercel release](https://driftguard-replay.vercel.app/).

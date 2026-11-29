@@ -68,6 +68,7 @@ select, .field-label input {
 .search-control input:focus { outline: none; }
 .search-control:focus-within { outline: 2px solid #2661d5; outline-offset: 2px; }
 .fleet-list, .garage-list { list-style: none; padding: 0; margin: 0; }
+.fleet-order { margin-bottom: 8px; }
 .fleet-columns, .fleet-row { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(73px, .36fr) minmax(0, 1fr) 20px; column-gap: 11px; align-items: center; }
 .fleet-columns { padding: 6px 11px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 630; }
 .fleet-row { padding: 9px 11px; border-bottom: 1px solid #e5ebf4; min-height: 52px; }
@@ -135,8 +136,6 @@ select, .field-label input {
 .reading-table { max-height: 155px; overflow: auto; margin-top: 5px; }
 .reading-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .reading-table th, .reading-table td { text-align: left; border-bottom: 1px solid var(--line); padding: 4px 6px; }
-.diagnostics { margin-top: 13px; }
-.diagnostics p { margin: 7px 0; }
 .incident-filters, .service-controls, .location-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
 .incident-filters > svg { align-self: end; margin-bottom: 8px; color: #526784; }
 .incident-filters { margin-bottom: 12px; }

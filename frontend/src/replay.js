@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
 const REPLAY_URL = new URL(`${import.meta.env.BASE_URL}fleet-replay.json`, document.location.origin)
-const CLOCK_KEY = 'driftguard-replay-step'
-
-function loadStep(scenario, last) {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(CLOCK_KEY))
-    if (saved?.scenario === scenario && Number.isInteger(saved.step)) return Math.max(0, Math.min(saved.step, last))
-  } catch { /* Storage may be unavailable. */ }
-  return 0
-}
 
 function fleetSnapshot({ frames, staleAfterSeconds }, step) {
   const histories = new Map()
@@ -68,10 +59,7 @@ export function useFleetReplay(enabled) {
         if (!response.ok) throw new Error('Could not load the fleet replay.')
         const data = await response.json()
         if (data.source !== 'synthetic' || !data.frames?.length) throw new Error('The synthetic replay data is invalid.')
-        if (!controller.signal.aborted) {
-          setStep(loadStep(data.scenarioVersion, data.frames.length - 1))
-          setReplay(data)
-        }
+        if (!controller.signal.aborted) setReplay(data)
       } catch (error) {
         if (!controller.signal.aborted) setError(error.message)
       }
@@ -85,13 +73,6 @@ export function useFleetReplay(enabled) {
     const timer = setTimeout(() => setStep(current => current + 1), 1000)
     return () => clearTimeout(timer)
   }, [frames, step, finished])
-
-  useEffect(() => {
-    if (!replay) return
-    try {
-      sessionStorage.setItem(CLOCK_KEY, JSON.stringify({ scenario: replay.scenarioVersion, step }))
-    } catch { /* Replay still works without storage. */ }
-  }, [replay, step])
 
   const data = useMemo(() => replay ? fleetSnapshot(replay, step) : null, [replay, step])
   return {
