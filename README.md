@@ -1,102 +1,129 @@
 # DriftGuard AI
 
-DriftGuard helps a fleet operator triage abnormal vehicle telemetry. It shows the latest vehicle state, time-series traces, sensor evidence, maintenance alerts and forecasts of configured warning thresholds.
+DriftGuard AI helps delivery fleet operators decide which truck needs attention, what the sensors show, and what to inspect next. It uses vehicle telemetry to score health, forecast sensor threshold crossings, and group repeated alerts into maintenance incidents.
 
-## Judge demo
+**Start here for hackathon judging.** The public demo opens without a login and uses ten simulated trucks. [Open the interactive demo](https://driftguard-replay.vercel.app/) · [Judge guide](docs/JUDGE-GUIDE.md) · [4-minute 30-second demo script](docs/DEMO-SCRIPT.md)
 
-[Open the judge guide](docs/JUDGE-GUIDE.md) for local setup, evaluation, and pipeline access. The public demo automatically plays a ten-truck, 34-second synthetic replay with Fleet Overview, Vehicle Detail, Alerts, and Service Finder.
+## Explore the demo in one minute
 
-The Condense test logs cover a separate three-truck run. Reloading the public demo starts the synthetic replay at 0 seconds. Navigating within the demo keeps the shared clock running.
+The synthetic replay starts at **0 seconds** on every page load or refresh, runs automatically to **34 seconds**, and holds the final results. Switching pages keeps the same clock running.
 
-TRUCK_001’s Sensor History marks the **11s** forecast and **23s** threshold crossing. TRUCK_002 is the steady reference. TRUCK_003’s interrupted feed goes stale at **24s**, with its last reading marked at **8s**. [Evaluation and reproduction](docs/EVALUATION.md) · [Condense verification status](docs/CONDENSE.md) · [Demo script](docs/DEMO-SCRIPT.md).
+| Stop | What to look for |
+| --- | --- |
+| [Fleet Overview](https://driftguard-replay.vercel.app/) | All ten trucks start at baseline. As readings arrive, trucks needing attention move to the top. TRUCK_002 is the steady comparison. |
+| [TRUCK_001 cooling system](https://driftguard-replay.vercel.app/vehicles/TRUCK_001?system=cooling&sensor=engine_coolant_temp_c) | The chart marks the first forecast at **11s** and the first crossing of the **100 °C** threshold at **23s**, when the coolant reaches **100.4 °C**. Select a truck, component, or sensor to inspect its evidence and recommended action. |
+| [TRUCK_003 interrupted feed](https://driftguard-replay.vercel.app/vehicles/TRUCK_003?system=cooling&sensor=engine_coolant_temp_c) | The last reading arrives at **8s**. The chart shows the gap, and the feed becomes **stale at 24s**. Health reflects the last scored reading, while freshness has its own status. |
+| [TRUCK_001 alerts](https://driftguard-replay.vercel.app/alerts?truck=TRUCK_001) | Expand the coolant incident to see the forecast, confirmed crossing, event timeline, and recommended inspection. |
+| [Service Finder](https://driftguard-replay.vercel.app/service?truck=TRUCK_001&system=cooling) | The cooling-system link carries the truck and service need into a garage list paired with an interactive OpenStreetMap street map. Sample garages and the simulated Ahmedabad depot are labeled. |
 
-[Open the current public Vercel release](https://driftguard-replay.vercel.app/).
+The Vercel app also offers an optional OpenStreetMap lookup through Overpass. It uses straight-line distances and provides directions for mapped destinations. Sample listings remain available if the lookup or the street map is unavailable. [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/) · [Overpass terms](https://overpass.private.coffee/#terms-of-use)
 
-The operator can open a shareable vehicle URL, inspect annotated systems on the original generated truck image, and find service options on an interactive OpenStreetMap street map. Sample garages are fictional and are labeled around a simulated Ahmedabad depot. The Vercel build supports an optional nearby Overpass lookup via `/api/garages`. Distances are straight-line estimates and real commercial-truck capability is shown when mapped. The sample list works when lookup or map tiles are unavailable. Both providers are best-effort and require no key. [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) · [Overpass provider terms](https://overpass.private.coffee/#terms-of-use).
+## Evidence for judges
 
-## Run the local Kafka pipeline
+| Run | What the evidence covers |
+| --- | --- |
+| [Public synthetic replay](frontend/public/fleet-replay.json) | The scored ten-truck fixture, with **324 readings** and **94 alert events** over 35 frames from T+0 to T+34. [Served JSON](https://driftguard-replay.vercel.app/fleet-replay.json). |
+| [Local Kafka verification](docs/local-kafka-trace.json) | A separate ten-truck run with **324 raw, 324 processed, and 324 health events**, plus **94 alert events**. The sanitized trace contains matching IDs for a steady reading, a threshold crossing, and the last reading before an interrupted feed. |
+| [Condense test logs](docs/CONDENSE-LOG-EVIDENCE.md) | The operator-provided excerpt covers **3 trucks**, **79 input readings**, **79 stored health events**, and **24 stored alerts** with matching health IDs. Condense workspace viewer access, the pipeline-specific URL, and direct topic verification are pending. See [pipeline access and verification](docs/CONDENSE.md). |
 
-Start Docker Desktop or another Docker Engine with Compose. From the repository root:
+### Results on synthetic telemetry
 
-```powershell
+| Measure | Observed result |
+| --- | --- |
+| Threshold alerts for labeled faults | **3 of 3** detected within their labeled episode, **0 missed** |
+| Forecasts ahead of labeled faults | **2 of 3** episodes, with **12s** of lead for coolant overheating and **8s** for battery voltage sag |
+| Alerts on clean controls | **0 alert events** across **140 readings** from four designated control trucks |
+| Stale feed detection | **16s** after the last reading for TRUCK_003 |
+
+The scenario defines fault labels independently of scoring. Forecast lead is the time from the first forecast to the labeled onset. Two additional near-threshold trucks produced forecasts without a crossing during the replay window. These results describe one deterministic run on simulated data. [Evaluation method and limitations](docs/EVALUATION.md)
+
+## Run it locally
+
+### Browser replay
+
+Requires **Node.js 24** and npm. Run the build with `VITE_API_URL` unset or empty. Replay mode uses the checked-in fixture and needs no Kafka broker, Python backend, or secrets.
+
+```sh
+git clone https://github.com/Ruchit-Chovatiya/DriftGuard.git
+cd DriftGuard
+npm --prefix frontend ci
+npm --prefix frontend run build
+npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+Open the [local replay](http://127.0.0.1:4173/).
+
+### Kafka pipeline and API dashboard
+
+Requires **Docker Engine with Compose v2** and **Node.js 24**. Leave `VITE_API_URL` unset to use the local API address. From the repository root, start Kafka, the processor, the SQLite writer, and FastAPI.
+
+```sh
 docker compose up -d --build --wait
+npm --prefix frontend ci
+npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Open the [local API dashboard](http://127.0.0.1:5173/) and [FastAPI docs](http://127.0.0.1:8000/docs). From the repository root in a second terminal, start one simulator run.
+
+```sh
 docker compose run --rm simulator
 ```
 
-The second command sends one three-truck, 34-second run of synthetic telemetry. To run the separate ten-truck evaluation scenario, run `docker compose run --rm simulator python -m simulation.publish_kafka --extended` instead. Start it alongside the React development dashboard to watch readings and alerts arrive. The API is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+The default run sends **79 readings** from three trucks. To send the ten-truck scenario, use `docker compose run --rm simulator python -m simulation.publish_kafka --extended` in place of the default simulator command. Follow `docker compose logs -f processor writer` to see events and stop the stack with `docker compose down`. Compose volumes retain Kafka and SQLite data across runs.
 
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-
-Open the URL printed by Vite. Select **TRUCK_001** and watch the coolant temperature forecast, then the threshold alert. **TRUCK_002** remains steady and **TRUCK_003** stops reporting. Each run publishes 79 telemetry readings across the three trucks. The writer and API share a SQLite database. Kafka and SQLite data persist across `docker compose down` in the project's named volumes.
-
-| Topic | Contents |
+| Default Kafka topic | Contents |
 | --- | --- |
-| `driftguard_telemetry` | Raw synthetic readings, keyed by truck |
-| `driftguard_processed_telemetry` | Flattened readings and anomaly scores |
-| `driftguard_vehicle_health` | Per-reading component scores, evidence and warnings |
-| `driftguard_maintenance_alerts` | Threshold and predictive alerts |
+| `driftguard_telemetry` | Raw readings keyed by truck ID |
+| `driftguard_processed_telemetry` | Flattened readings and scoring output |
+| `driftguard_vehicle_health` | Health snapshots with component scores, evidence, and forecasts |
+| `driftguard_maintenance_alerts` | Maintenance and forecast alerts grouped as incidents in the UI |
 
-Use `docker compose logs -f processor writer` to inspect the stream and `docker compose down` to stop it. The API is bound to loopback. The single-node Kafka broker stays inside the Compose network. The processor commits input offsets after Kafka confirms output delivery, and the writer deduplicates retries in SQLite by source event ID.
+### Reproduce the evaluation and run checks
 
-## Run the replay without Kafka
+Use **Python 3.14**. Create a virtual environment from the repository root with `python -m venv .venv`. Activate it with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell.
 
-Requirements are Python 3.14 and Node.js 24. From the repository root:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python -m uvicorn backend.main:app --port 8000
+```sh
+python -m pip install -r requirements.txt
+python -m simulation.evaluate
+python -m simulation.replay --export
+python -m unittest discover -s tests -v
+npm --prefix frontend ci
+npm --prefix frontend run lint
+node --test "frontend/tests/*.test.js"
+npm --prefix frontend run build
 ```
 
-On Linux or macOS, replace `.\.venv\Scripts\python` with `.venv/bin/python`. In another terminal:
-
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-
-Open the address printed by Vite. From the repository root in a third terminal, stream the synthetic readings into SQLite to exercise the API and dashboard:
-
-```powershell
-.\.venv\Scripts\python -m simulation.replay
-```
-
-Generate the checked-in ten-truck browser fixture with the same scoring code:
-
-```powershell
-.\.venv\Scripts\python -m simulation.replay --export
-```
-
-The public replay build is produced by `npm run build` from `frontend`. Use `npm run preview` to serve it locally. The GitHub Pages workflow can publish this build once the repository has Pages configured with GitHub Actions as its source.
+The export command regenerates the ten-truck [browser fixture](frontend/public/fleet-replay.json). To try FastAPI without Kafka, run `python -m uvicorn backend.main:app --port 8000`, then run `python -m simulation.replay` in a second terminal with the same active environment and database settings. Run the Vite development command above to view the results.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  A["Synthetic vehicle feed"] --> K["Kafka raw topic"] --> C["DriftGuard processor"]
-  C --> P["Processed telemetry topic"]
-  C --> Q["Health and alert topics"]
-  Q --> R["SQLite writer"] --> D["SQLite"] --> F["FastAPI"] --> U["React dashboard"]
-  A --> J["Scored replay export"] --> U
+  S["Synthetic telemetry"] --> K["Kafka input topic"]
+  K --> P["DriftGuard processor"]
+  P --> O["Processed telemetry topic"]
+  P --> H["Health and alert topics"]
+  H --> W["SQLite writer"] --> D["SQLite"] --> A["FastAPI"] --> U["React dashboard"]
+  S --> E["Scored replay exporter"] --> J["Synthetic JSON fixture"] --> U
+  P -. uses .-> R["Shared scoring logic"]
+  E -. uses .-> R
 ```
 
-For a Kafka sandbox you already control, run `python -m streaming.processor` and `python -m streaming.store_results` with its connection settings. Run `python -m simulation.publish_kafka` to send synthetic readings to its configured raw topic. The Compose setup creates the four demo topics automatically.
+The Kafka processor derives a stable event ID from the input topic, partition, and offset. It commits offsets after Kafka confirms output delivery. The SQLite writer uses the source event ID to deduplicate retries. [Scenario generator](simulation/telemetry.py) · [Processor](streaming/processor.py) · [SQLite writer](streaming/store_results.py) · [FastAPI](backend/main.py) · [React app](frontend/src/)
 
-## Configuration
+### Configuration
 
-- `DRIFTGUARD_DATABASE` sets the database path for the API and SQLite writers. The default is `data/driftguard.db`.
-- `DRIFTGUARD_CORS_ORIGINS` adds comma-separated allowed frontend origins.
-- `VITE_API_URL` sets the dashboard's API URL at build time. The development default is `http://127.0.0.1:8000`. Empty or unset in production selects replay mode.
-- Kafka clients read `KAFKA_BOOTSTRAP_SERVERS` and `KAFKA_SECURITY_PROTOCOL`. SASL brokers also require `KAFKA_SASL_MECHANISM`, `KAFKA_USERNAME` and `KAFKA_PASSWORD`. Inject credentials through the runtime.
-- Supply `KAFKA_INPUT_TOPIC`, `KAFKA_PROCESSED_TOPIC`, `KAFKA_HEALTH_TOPIC`, `KAFKA_ALERTS_TOPIC`, `KAFKA_CONSUMER_GROUP` and `KAFKA_STORAGE_GROUP` for your own broker and topic naming.
+| Setting | Purpose |
+| --- | --- |
+| `VITE_API_URL` | Build-time API address. The development default is `http://127.0.0.1:8000`. Leave it unset or empty for a replay build. |
+| `DRIFTGUARD_DATABASE` | Database path shared by the writer and FastAPI. Defaults to `data/driftguard.db`. |
+| `DRIFTGUARD_CORS_ORIGINS` | Additional allowed dashboard origins, separated by commas. |
+| `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL` | Broker connection for a separately managed Kafka or Condense environment. SASL uses `KAFKA_SASL_MECHANISM`, `KAFKA_USERNAME`, and `KAFKA_PASSWORD` from the runtime secret store. |
 
-## Interpretation
+The [pipeline configuration guide](docs/CONDENSE.md) lists the topic and consumer-group overrides for an isolated Condense run. The public app and local Compose setup need no Condense credentials.
 
-Health scores use demonstration rules. The Isolation Forest model supplied with the original project applies to its reference asset only. Threshold forecasts extrapolate a recent sensor trend and depend on sufficient, regularly sampled data. The app cannot establish whether a mechanical failure will occur. The included replay is wholly synthetic.
+## Limitations and credits
 
-The original DriftGuard repository supplies the Kafka processor and anomaly model. The project archive supplies the React and FastAPI application layers and model preparation scripts. The portfolio integration and synthetic replay were developed with Codex and checked against the generated event stream.
+- Health scores use demonstration thresholds. Trend forecasts estimate sensor crossings from recent readings. Production maintenance decisions require validated vehicle thresholds and inspection.
+- The inherited Isolation Forest is experimental and scoped to its reference vehicle, TRUCK_001.
+- The original project and archive supplied inherited processing, application, and model assets. The truck illustration was generated for DriftGuard. Codex assisted with integration, interface updates, tests, and documentation. Copyright ownership and redistribution rights for inherited assets are pending confirmation. [Submission details and disclosures](docs/DEMO-SCRIPT.md)
