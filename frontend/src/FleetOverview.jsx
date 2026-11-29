@@ -13,7 +13,7 @@ export default function FleetOverview({ vehicles, formatTime, loading }) {
     return `${asset.asset_id} ${asset.make_model ?? ''} ${reason.text} ${reason.status} ${rank === 5 ? 'normal' : 'attention'}`.toLowerCase().includes(query)
   })
   const counts = [
-    { label: 'Fleet size', value: vehicles.length, icon: Truck, color: 'teal' },
+    { label: 'Fleet size', value: vehicles.length, icon: Truck, color: 'blue' },
     { label: 'Need attention', value: vehicles.filter(item => item.rank < 5).length, icon: CircleAlert, color: 'amber' },
     { label: 'Normal and recent', value: vehicles.filter(item => item.rank === 5).length, icon: Activity, color: 'green' },
     { label: 'Stale feeds', value: vehicles.filter(item => item.freshness === 'STALE').length, icon: Radio, color: 'slate' },

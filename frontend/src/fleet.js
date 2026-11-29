@@ -25,9 +25,12 @@ export function systemForField(field) {
   return systems.find(system => system.fields.includes(field))
 }
 
-export function vehiclePath(id, system) {
+export function vehiclePath(id, system, sensor) {
   const path = `/vehicles/${encodeURIComponent(id)}`
-  return system ? `${path}?system=${encodeURIComponent(system)}` : path
+  const params = new URLSearchParams()
+  if (system) params.set('system', system)
+  if (sensor) params.set('sensor', sensor)
+  return params.size ? `${path}?${params}` : path
 }
 
 export function servicePath(id, system) {
@@ -69,7 +72,7 @@ export const statusLabel = {
 
 export function statusTone(status) {
   if (['CRITICAL', 'URGENT', 'OFFLINE'].includes(status)) return 'red'
-  if (['WARNING', 'HIGH', 'STALE', 'UNCONFIRMED', 'CHECK DATA'].includes(status)) return 'amber'
+  if (['WARNING', 'HIGH', 'CHECK DATA'].includes(status)) return 'amber'
   if (['NORMAL', 'RECENT', 'ONLINE', 'RESOLVED'].includes(status)) return 'green'
   if (['FORECAST', 'OPEN'].includes(status)) return 'blue'
   return 'muted'

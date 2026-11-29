@@ -1,8 +1,8 @@
 import { coordinates, distanceKm } from '../src/geo.js'
 
 const upstreams = [
+  'https://overpass.private.coffee/api/interpreter',
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
 ]
 const serviceTags = {
   'service:vehicle:radiator': 'Cooling system',
@@ -20,11 +20,11 @@ async function nearby(origin) {
   const query = `[out:json][timeout:5];(nwr["shop"="car_repair"](${near});nwr["shop"="tyres"](${near});nwr["service"="vehicle_repair"](${near}););out center 80;`
   for (const upstream of upstreams) {
     try {
-      const url = new URL(upstream)
-      url.searchParams.set('data', query)
-      const response = await fetch(url, {
+      const response = await fetch(upstream, {
+        method: 'POST',
+        body: new URLSearchParams({ data: query }),
         signal: AbortSignal.timeout(4300),
-        headers: { Accept: 'application/json', 'User-Agent': 'DriftGuard-Replay/1.0 (public fleet demo)' },
+        headers: { Accept: 'application/json', 'User-Agent': 'DriftGuard-Replay/1.0 (+https://driftguard-replay.vercel.app/)' },
       })
       if (!response.ok) continue
       const data = await response.json()
@@ -58,7 +58,8 @@ export default async function handler(req, res) {
         id: `${element.type}/${element.id}`, name: tags.name.slice(0, 140),
         point, distance: distanceKm(origin, point), services: [...new Set(services)],
         commercial: tags.hgv === 'yes' || tags['service:vehicle:truck'] === 'yes' ? true : tags.hgv === 'no' ? false : null,
-        address: [tags['addr:housenumber'], tags['addr:street'], tags['addr:city']].filter(Boolean).join(' ').slice(0, 180),
+        address: [[tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' '),
+          tags['addr:suburb'], tags['addr:city'], tags['addr:postcode']].filter(Boolean).join(', ').slice(0, 180),
       })
     }
     const garages = [...unique.values()].sort((a, b) => a.distance - b.distance).slice(0, 25)

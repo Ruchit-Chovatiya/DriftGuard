@@ -4,13 +4,13 @@ DriftGuard helps a fleet operator triage abnormal vehicle telemetry. It shows th
 
 ## Judge demo
 
-[Open the judge guide](docs/JUDGE-GUIDE.md) for local setup, evaluation, and pipeline access. The public demo opens paused and includes a ten-truck, 34-second synthetic replay with Fleet Overview, Vehicle Detail, Alerts, and Service Finder.
+[Open the judge guide](docs/JUDGE-GUIDE.md) for local setup, evaluation, and pipeline access. The public demo automatically plays a ten-truck, 34-second synthetic replay with Fleet Overview, Vehicle Detail, Alerts, and Service Finder.
 
-Use the **11s** forecast, **23s** threshold crossing, and **24s** stale-feed markers. TRUCK_001 shows overheating, TRUCK_002 is the steady reference, and TRUCK_003 demonstrates an interrupted feed. [Evaluation and reproduction](docs/EVALUATION.md) · [Condense verification status](docs/CONDENSE.md) · [Demo script](docs/DEMO-SCRIPT.md).
+TRUCK_001’s Sensor History marks the **11s** forecast and **23s** threshold crossing. TRUCK_002 is the steady reference. TRUCK_003’s interrupted feed goes stale at **24s**, with its last reading marked at **8s**. [Evaluation and reproduction](docs/EVALUATION.md) · [Condense verification status](docs/CONDENSE.md) · [Demo script](docs/DEMO-SCRIPT.md).
 
 [Open the current public Vercel release](https://driftguard-replay.vercel.app/).
 
-The operator can open a shareable vehicle URL, inspect annotated systems on the original generated truck image, and find service-matched sample garages. Sample garage names, capabilities and map positions are fictional. The Vercel build also supports optional nearby OpenStreetMap lookup using operator-selected coordinates via `/api/garages`. Distances are straight-line estimates and commercial-vehicle capability is shown only when mapped. The sample list works without a provider or API key.
+The operator can open a shareable vehicle URL, inspect annotated systems on the original generated truck image, and find service options on an interactive OpenStreetMap street map. Sample garages are fictional and are labeled around a simulated Ahmedabad depot. The Vercel build supports an optional nearby Overpass lookup via `/api/garages`. Distances are straight-line estimates and real commercial-truck capability is shown when mapped. The sample list works when lookup or map tiles are unavailable. Both providers are best-effort and require no key. [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) · [Overpass provider terms](https://overpass.private.coffee/#terms-of-use).
 
 ## Run the local Kafka pipeline
 

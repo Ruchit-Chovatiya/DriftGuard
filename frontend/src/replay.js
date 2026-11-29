@@ -56,8 +56,6 @@ export function useFleetReplay(enabled) {
   const [replay, setReplay] = useState(null)
   const [error, setError] = useState('')
   const [step, setStep] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState(1)
   const frames = replay?.frames
   const finished = !!frames && step === frames.length - 1
 
@@ -83,10 +81,10 @@ export function useFleetReplay(enabled) {
   }, [enabled])
 
   useEffect(() => {
-    if (!playing || !frames || finished) return
-    const timer = setTimeout(() => setStep(step + 1), 1000 / speed)
+    if (!frames || finished) return
+    const timer = setTimeout(() => setStep(current => current + 1), 1000)
     return () => clearTimeout(timer)
-  }, [playing, frames, step, finished, speed])
+  }, [frames, step, finished])
 
   useEffect(() => {
     if (!replay) return
@@ -96,17 +94,8 @@ export function useFleetReplay(enabled) {
   }, [replay, step])
 
   const data = useMemo(() => replay ? fleetSnapshot(replay, step) : null, [replay, step])
-  function seek(nextStep) {
-    setPlaying(false)
-    setStep(nextStep)
-  }
-  function togglePlayback() {
-    if (finished) setStep(0)
-    setPlaying(finished || !playing)
-  }
   return {
-    data, error, frames, step, playing: playing && !finished, finished, speed, setSpeed,
-    seek, togglePlayback, comparison: replay?.comparison, dropout: replay?.dropout,
+    data, error, frames, step, finished,
     thresholds: replay?.thresholds, focusSensors: replay?.focusSensors, staleAfterSeconds: replay?.staleAfterSeconds,
   }
 }

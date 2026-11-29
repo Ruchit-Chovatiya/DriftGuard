@@ -4,49 +4,21 @@ import { ArrowLeft, ArrowUpRight, LocateFixed, MapPin, Wrench } from 'lucide-rea
 import { fmt, systems, vehiclePath } from './fleet'
 import { coordinates, distanceKm } from './geo'
 import { Empty, Panel } from './ui'
+import GarageMap from './GarageMap'
 
 const depot = { lat: 23.0225, lon: 72.5714 }
 const samples = [
-  { id: 'north', name: 'North Yard Fleet Workshop', point: { lat: 23.0372, lon: 72.5641 }, services: ['Cooling system', 'Engine diagnostics', 'General vehicle repair'], commercial: true },
-  { id: 'west', name: 'West Loop Commercial Service', point: { lat: 23.027, lon: 72.545 }, services: ['Cooling system', 'Electrical and batteries', 'Brakes'], commercial: true },
-  { id: 'central', name: 'Central Bay Auto Care', point: { lat: 23.010, lon: 72.577 }, services: ['Cooling system', 'Electrical and batteries'], commercial: null },
-  { id: 'east', name: 'East Gate Drivetrain Centre', point: { lat: 23.018, lon: 72.601 }, services: ['Transmission', 'General vehicle repair'], commercial: true },
-  { id: 'south', name: 'South Junction Tyre & Brake', point: { lat: 22.996, lon: 72.560 }, services: ['Tyres', 'Brakes'], commercial: true },
+  { id: 'north', name: 'North Yard Fleet Workshop', address: 'North depot area, Ahmedabad (simulated)', point: { lat: 23.0372, lon: 72.5641 }, services: ['Cooling system', 'Engine diagnostics', 'General vehicle repair'], commercial: true },
+  { id: 'west', name: 'West Loop Commercial Service', address: 'West depot area, Ahmedabad (simulated)', point: { lat: 23.027, lon: 72.545 }, services: ['Cooling system', 'Electrical and batteries', 'Brakes'], commercial: true },
+  { id: 'central', name: 'Central Bay Auto Care', address: 'Central depot area, Ahmedabad (simulated)', point: { lat: 23.010, lon: 72.577 }, services: ['Cooling system', 'Electrical and batteries'], commercial: null },
+  { id: 'east', name: 'East Gate Drivetrain Centre', address: 'East depot area, Ahmedabad (simulated)', point: { lat: 23.018, lon: 72.601 }, services: ['Transmission', 'General vehicle repair'], commercial: true },
+  { id: 'south', name: 'South Junction Tyre & Brake', address: 'South depot area, Ahmedabad (simulated)', point: { lat: 22.996, lon: 72.560 }, services: ['Tyres', 'Brakes'], commercial: true },
 ]
 
 function truckPoint(asset) {
   const data = asset?.telemetry
   return coordinates(data?.gps_latitude ?? data?.location_latitude ?? data?.latitude ?? data?.gps_lat ?? data?.location_lat,
     data?.gps_longitude ?? data?.location_longitude ?? data?.longitude ?? data?.gps_lon ?? data?.location_lon)
-}
-
-function SampleMap({ garages, selected, select }) {
-  return (
-    <div className="sample-map" role="group" aria-label="Sample garage location diagram">
-      <span className="map-depot" style={{ left: '49%', top: '46%' }}><MapPin size={17} />Demo depot</span>
-      {garages.map((garage, index) => (
-        <button key={garage.id} type="button" className="map-point"
-          aria-label={`Show ${garage.name}`} aria-pressed={garage.id === selected}
-          style={{
-            left: `${49 + (garage.point.lon - depot.lon) * 1140}%`,
-            top: `${46 - (garage.point.lat - depot.lat) * 1140}%`,
-          }}
-          onClick={() => select(garage.id)}>{index + 1}</button>
-      ))}
-      <span className="map-caption">Illustrative map · fictional locations</span>
-    </div>
-  )
-}
-
-function LiveMap({ point }) {
-  const [shown, setShown] = useState(false)
-  const { lat, lon } = point
-  const bbox = [lon - 0.008, lat - 0.006, lon + 0.008, lat + 0.006].map(value => value.toFixed(5)).join(',')
-  const url = new URL('https://www.openstreetmap.org/export/embed.html')
-  url.search = new URLSearchParams({ bbox, layer: 'mapnik', marker: `${lat},${lon}` })
-  return shown
-    ? <iframe className="live-map" src={url.href} title="Map of selected garage" loading="lazy" referrerPolicy="no-referrer" />
-    : <button type="button" className="secondary-button" onClick={() => setShown(true)}>Load OpenStreetMap</button>
 }
 
 export default function ServiceFinder({ vehicles, replayMode }) {
@@ -57,9 +29,11 @@ export default function ServiceFinder({ vehicles, replayMode }) {
   const known = replayMode ? null : truckPoint(vehicle?.asset)
   const [latitude, setLatitude] = useState(null)
   const [longitude, setLongitude] = useState(null)
-  const latInput = latitude ?? (known ? String(known.lat) : '')
-  const lonInput = longitude ?? (known ? String(known.lon) : '')
+  const suggestedOrigin = replayMode ? depot : known
+  const latInput = latitude ?? (suggestedOrigin ? String(suggestedOrigin.lat) : '')
+  const lonInput = longitude ?? (suggestedOrigin ? String(suggestedOrigin.lon) : '')
   const [mode, setMode] = useState(replayMode ? 'sample' : 'live')
+  const [searchedOrigin, setSearchedOrigin] = useState(null)
   const [selected, setSelected] = useState('')
   const [onlyMatches, setOnlyMatches] = useState(Boolean(service) && replayMode)
   const [lookup, setLookup] = useState({ state: 'idle', garages: [] })
@@ -78,6 +52,7 @@ export default function ServiceFinder({ vehicles, replayMode }) {
     const controller = new AbortController()
     pending.current = controller
     setLookup({ state: 'loading', garages: [] })
+    setSearchedOrigin(point)
     setSelected('')
     const query = new URLSearchParams({ lat: point.lat.toFixed(3), lon: point.lon.toFixed(3) })
     try {
@@ -87,9 +62,14 @@ export default function ServiceFinder({ vehicles, replayMode }) {
       if (!response.ok) throw new Error('Lookup failed')
       const result = await response.json()
       if (!Array.isArray(result.garages)) throw new Error('Invalid response')
-      if (!controller.signal.aborted) setLookup({ state: 'ready', garages: result.garages })
+      if (!controller.signal.aborted) {
+        const garages = result.garages.filter(garage => /^(?:node|way|relation)\/[1-9]\d*$/.test(garage.id)
+          && coordinates(garage.point?.lat, garage.point?.lon) && Array.isArray(garage.services))
+          .map(garage => ({ ...garage, distance: distanceKm(point, garage.point) }))
+        setLookup({ state: 'ready', garages })
+      }
     } catch {
-      if (!controller.signal.aborted) setLookup({ state: 'error', garages: [], message: 'Live lookup is unavailable right now. Try again or switch to sample garages.' })
+      if (!controller.signal.aborted) setLookup({ state: 'error', garages: [], message: 'Real garage lookup is temporarily unavailable.' })
     }
   }
 
@@ -116,16 +96,22 @@ export default function ServiceFinder({ vehicles, replayMode }) {
     if (next === mode) return
     pending.current?.abort()
     setLookup({ state: 'idle', garages: [] })
+    setSearchedOrigin(null)
     setSelected('')
     setOnlyMatches(next === 'sample' && Boolean(service))
     setMode(next)
   }
 
-  const options = useMemo(() => (mode === 'sample' ? samples.map(garage => ({ ...garage, distance: distanceKm(depot, garage.point) })) : lookup.garages)
+  const fallback = mode === 'live' && (lookup.state === 'error' || (lookup.state === 'ready' && !lookup.garages.length))
+  const showSamples = mode === 'sample' || fallback
+  const origin = showSamples ? depot : searchedOrigin ?? suggestedOrigin
+  const simulated = origin === depot || (replayMode && origin?.lat === depot.lat && origin?.lon === depot.lon)
+  const originLabel = simulated ? 'Simulated Ahmedabad depot' : 'Search origin'
+  const options = useMemo(() => (showSamples ? samples.map(garage => ({ ...garage, distance: distanceKm(depot, garage.point) })) : lookup.garages)
     .map(garage => ({ ...garage, matches: !service || garage.services.includes(service) }))
     .sort((a, b) => Number(b.matches) - Number(a.matches) || a.distance - b.distance),
-  [mode, lookup.garages, service])
-  const visible = onlyMatches ? options.filter(garage => garage.matches) : options
+  [showSamples, lookup.garages, service])
+  const visible = useMemo(() => onlyMatches ? options.filter(garage => garage.matches) : options, [options, onlyMatches])
   const active = visible.find(garage => garage.id === selected) ?? visible[0]
 
   return (
@@ -149,7 +135,7 @@ export default function ServiceFinder({ vehicles, replayMode }) {
             <button type="button" aria-pressed={mode === 'live'} onClick={() => changeMode('live')}>Search real locations</button>
           </div>
         </div>
-        {mode === 'sample' ? <p className="state-notice sample-notice"><MapPin size={18} />Demo depot in Ahmedabad · Garage names and locations are fictional.</p>
+        {mode === 'sample' ? <p className="state-notice sample-notice"><MapPin size={18} />Simulated Ahmedabad depot · Sample garage names and locations are fictional.</p>
           : !availableOnHost ? <Empty>Live lookup is available on the Vercel app. Sample garages work here.</Empty>
             : <form className="location-form" onSubmit={event => { event.preventDefault(); search(coordinates(latInput, lonInput)) }}>
               <label className="field-label">Latitude<input inputMode="decimal" value={latInput} onChange={event => setLatitude(event.target.value)} placeholder="23.0225" /></label>
@@ -158,16 +144,21 @@ export default function ServiceFinder({ vehicles, replayMode }) {
               {known && <button className="secondary-button" type="button" onClick={() => { setLatitude(String(known.lat)); setLongitude(String(known.lon)); search(known) }}>Use {vehicle.freshness === 'RECENT' ? 'truck location' : 'last known truck location'}</button>}
               <button className="primary-button" disabled={lookup.state === 'loading'} type="submit">Find nearby garages</button>
               {locationError && <p role="status">{locationError}</p>}
+              {replayMode && <p>Replay trucks use a simulated Ahmedabad depot. Enter other coordinates to search a different area.</p>}
+              <p className="lookup-credit">Search coordinates are sent to Overpass. <a href="https://overpass.private.coffee/#privacy-policy" target="_blank" rel="noreferrer">Provider privacy policy</a></p>
             </form>}
-        {mode === 'live' && lookup.state === 'error' && <p className="state-notice" role="alert">{lookup.message}</p>}
+        {fallback && <p className="state-notice neutral-notice" role="status">
+          {lookup.message || 'No mapped garages were found nearby.'} Showing sample garages around the simulated Ahmedabad depot.
+        </p>}
         {mode === 'live' && lookup.state === 'loading' && <p className="muted-copy" role="status">Searching nearby mapped garages…</p>}
       </Panel>
       <div className="service-workspace">
-        <Panel title="Garages" extra={service && <label className="matches-label"><input type="checkbox" checked={onlyMatches} onChange={event => setOnlyMatches(event.target.checked)} />Service matches only</label>}>
-          {visible.length > 0 && <p className="panel-note">Distances are straight-line estimates{mode === 'live' ? ' · Confirm services and vehicle eligibility with the garage.' : ' from the demo depot.'}</p>}
+        <Panel title={showSamples ? 'Sample garages' : 'Nearby garages'} extra={service && <label className="matches-label"><input type="checkbox" checked={onlyMatches} onChange={event => setOnlyMatches(event.target.checked)} />Service matches only</label>}>
+          {visible.length > 0 && <p className="panel-note">Straight-line distance from the {simulated ? 'simulated depot' : 'search origin'}.
+            {!showSamples && ' Confirm service and eligibility with the garage.'}</p>}
           {!visible.length && <Empty>{options.length ? 'No garages list this service. Clear the service filter to see other options.'
             : lookup.state === 'ready' ? 'No mapped garages found nearby. Try a different location.'
-              : mode === 'live' ? 'Enter a location to search, or switch to sample garages.' : 'No sample garages match.'}</Empty>}
+              : mode === 'live' ? 'Search a location or browse sample garages.' : 'No sample garages match.'}</Empty>}
           <ul className="garage-list">
             {visible.map((garage, index) => (
               <li key={garage.id} className={`garage-card ${active?.id === garage.id ? 'selected' : ''}`}>
@@ -175,21 +166,26 @@ export default function ServiceFinder({ vehicles, replayMode }) {
                   <span className="garage-number">{index + 1}</span><strong>{garage.name}</strong><span>{fmt(garage.distance, 1)} km</span>
                 </button>
                 <div className="garage-description">
-                  <small>{mode === 'sample' ? 'Sample garage' : garage.address || 'Mapped OpenStreetMap listing'}</small>
-                  <p>{garage.commercial === true ? 'Commercial vehicles supported' : garage.commercial === false ? 'Commercial vehicles excluded' : 'Commercial vehicle capability unconfirmed'}</p>
+                  <small>{showSamples ? `Sample garage · ${garage.address}` : garage.address || 'Address unavailable · OpenStreetMap listing'}</small>
+                  <p>{garage.commercial === true ? showSamples ? 'Commercial trucks in this sample' : 'Commercial trucks listed in OpenStreetMap'
+                    : garage.commercial === false ? 'Commercial vehicles excluded' : 'Commercial-truck capability unconfirmed'}</p>
                   <div className="garage-services"><Wrench size={15} />{garage.services.join(' · ')}</div>
                   {service && !garage.matches && <small>Confirm {service.toLowerCase()} capability with the garage.</small>}
-                  {mode === 'live' && <a className="text-link" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/${garage.id}`}>View mapped location<ArrowUpRight size={15} /></a>}
+                  {!showSamples && <div className="garage-actions">
+                    <a className="text-link" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/${garage.id}`}>Source<ArrowUpRight size={14} /></a>
+                    <a className="text-link" target="_blank" rel="noreferrer"
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${garage.point.lat},${garage.point.lon}`}>Directions<ArrowUpRight size={14} /></a>
+                  </div>}
                 </div>
               </li>
             ))}
           </ul>
         </Panel>
-        <Panel title={mode === 'sample' ? 'Sample locations' : 'Garage map'}>
-          {mode === 'sample' ? <SampleMap garages={visible} selected={active?.id} select={setSelected} />
-            : active ? <><p className="panel-note">{active.name}</p><LiveMap point={active.point} />
-              <p className="panel-note">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p></>
-              : <Empty>Map locations appear after a successful search.</Empty>}
+        <Panel title="Street map" className="map-panel"
+          extra={showSamples && <span className="badge muted">Sample garage pins</span>}>
+          {origin ? <GarageMap origin={origin} originLabel={originLabel} garages={visible}
+            selected={active?.id} select={setSelected} sample={showSamples} />
+            : <Empty>Search a location to place the origin on the map.</Empty>}
         </Panel>
       </div>
     </>

@@ -21,8 +21,9 @@ test('rejects invalid coordinates before calling the garage provider', async () 
 })
 
 test('uses mapped coordinates, keeps unknown capability, and only returns valid named places', async t => {
-  const fetch = t.mock.method(globalThis, 'fetch', async url => {
-    assert.match(url.searchParams.get('data'), /around:6500,23.023,72.571/)
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(new URL(url).protocol, 'https:')
+    assert.match(options.body.get('data'), /around:6500,23.023,72.571/)
     return {
       ok: true,
       json: async () => ({ elements: [

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, ListFilter } from 'lucide-react'
-import { fmt, systemForField, vehiclePath } from './fleet'
+import { useSearchParams } from 'react-router-dom'
+import { ListFilter } from 'lucide-react'
+import IncidentDetails from './IncidentDetails'
 import { groupIncidents, priorityOrder } from './incidents'
 import { getApi, usePoll } from './telemetryApi'
 import { Badge, Empty, Panel } from './ui'
@@ -14,11 +14,7 @@ function incidentStatus(incident, vehicle) {
     || (incident.parameter === 'Data quality' && vehicle.asset.recommendation_priority === 'CHECK DATA') ? 'OPEN' : 'RESOLVED'
 }
 
-function matchingSystem(incident) {
-  return incident.component || systemForField(incident.field)?.id
-}
-
-export default function AlertsPage({ replayMode, replayAlerts, vehicles, formatTime }) {
+export default function AlertsPage({ replayMode, replayAlerts, vehicles, thresholds, formatTime }) {
   const [params, setParams] = useSearchParams()
   const truck = params.get('truck') || ''
   const statusFilter = params.get('status') || 'ALL'
@@ -77,20 +73,11 @@ export default function AlertsPage({ replayMode, replayAlerts, vehicles, formatT
               <span className="incident-title"><strong>{incident.parameter}</strong>
                 <small>{incident.assetId} · {formatTime(incident.firstTime)}–{formatTime(incident.lastTime)}</small>
               </span>
+              {incident.records.at(-1).kind === 'forecast' && <Badge status="FORECAST" />}
               <Badge status={incident.priority} /><Badge status={incident.status} />
               <span className="sample-count">{incident.records.length} readings</span>
             </summary>
-            <div className="incident-body">
-              <Link className="text-link" to={vehiclePath(incident.assetId, matchingSystem(incident))}>Inspect vehicle<ArrowRight size={16} aria-hidden="true" /></Link>
-              <ol>
-                {incident.records.toReversed().map(({ event, kind, value, unit }) => (
-                  <li key={event.event_id || event.timestamp}><strong>{formatTime(Date.parse(event.timestamp))}</strong>
-                    <span>{kind === 'threshold' ? 'Threshold event' : kind === 'forecast' ? 'Forecast' : 'Data check'}
-                      {value != null && ` · ${fmt(value, 2)} ${unit === 'C' ? '°C' : unit || ''}`}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            <IncidentDetails incident={incident} thresholds={thresholds} formatTime={formatTime} />
           </details>
         ))}
       </div>

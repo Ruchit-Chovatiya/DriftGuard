@@ -16,6 +16,8 @@ export function groupIncidents(alerts) {
           kind, parameter: reading.parameter || reading.component,
           field: reading.sensor_field, component: reading.component,
           value: reading.current_value ?? reading.value, unit: reading.unit,
+          severity: reading.severity, threshold: reading.warning_threshold ?? reading.threshold,
+          explanation: reading.explanation ?? reading.reason, recommendation: reading.recommendation,
         })
       }
     }
@@ -44,7 +46,16 @@ export function groupIncidents(alerts) {
       if ((priorityOrder[event.priority] ?? -1) > (priorityOrder[incident.priority] ?? -1)) {
         incident.priority = event.priority
       }
-      incident.records.push({ ...reading, event })
+      incident.field ||= reading.field
+      incident.component ||= reading.component
+      const recommendation = event.recommendations?.find(item => item.problem === reading.parameter)
+        ?? event.recommendations?.find(item => item.component === reading.component
+          || (reading.kind === 'data' && item.priority === 'CHECK DATA'))
+      incident.records.push({ ...reading, event,
+        explanation: (reading.kind === 'threshold' ? recommendation?.reason : reading.explanation)
+          ?? reading.explanation ?? recommendation?.reason,
+        recommendation: reading.recommendation ?? recommendation?.recommendation,
+      })
     }
   }
 

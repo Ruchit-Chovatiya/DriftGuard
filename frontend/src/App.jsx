@@ -1,9 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom'
-import { Activity, Bell, ChevronRight, LayoutDashboard, MapPin, Pause, Play, RotateCcw, ShieldCheck, Truck } from 'lucide-react'
+import { Link, NavLink, Route, Routes, useLocation, useMatch, useSearchParams } from 'react-router-dom'
+import { Activity, Bell, ChevronRight, LayoutDashboard, MapPin, ShieldCheck, Truck } from 'lucide-react'
 import AlertsPage from './AlertsPage'
 import FleetOverview from './FleetOverview'
-import ServiceFinder from './ServiceFinder'
 import { fleetRank, servicePath, vehiclePath } from './fleet'
 import { useFleetReplay } from './replay'
 import { getApi, loadApiFleet, REPLAY_MODE, usePoll } from './telemetryApi'
@@ -12,47 +11,16 @@ import './App.css'
 
 const VehicleDetail = lazy(() => import('./VehicleDetail'))
 
-function ReplayControls({ replay, onMarker }) {
-  const end = replay.frames.length - 1
-  const { assetId, forecastSecond, crossingSecond } = replay.comparison
-  const points = [
-    { second: forecastSecond, asset: assetId, name: 'Coolant forecast', system: 'cooling' },
-    { second: crossingSecond, asset: assetId, name: 'Threshold crossing', system: 'cooling' },
-    { second: replay.dropout.staleSecond, asset: replay.dropout.asset, name: 'Stale feed' },
-  ]
+const ServiceFinder = lazy(() => import('./ServiceFinder'))
 
+function ReplayStatus({ replay }) {
+  const end = replay.frames?.length - 1
   return (
-    <section className="replay-bar" aria-label="Replay controls">
-      <div className="replay-main">
-        <div className="replay-buttons">
-          <button type="button" className="primary-button play-button" onClick={replay.togglePlayback}>
-            {replay.playing ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-            {replay.playing ? 'Pause' : 'Play'}
-          </button>
-          <button type="button" className="icon-button" aria-label="Restart replay" title="Restart replay" onClick={() => replay.seek(0)}>
-            <RotateCcw size={17} aria-hidden="true" />
-          </button>
-        </div>
-        <label className="timeline">
-          <span>Replay timeline <strong>{replay.step}s <span>/ {end}s</span></strong></span>
-          <input type="range" aria-label="Replay timeline" min="0" max={end} value={replay.step}
-            aria-valuetext={`${replay.step} of ${end} seconds`} onChange={event => replay.seek(Number(event.target.value))} />
-        </label>
-        <label className="replay-speed"><span>Speed</span>
-          <select aria-label="Speed" value={replay.speed} onChange={event => replay.setSpeed(Number(event.target.value))}>
-            {[0.5, 1, 2, 4].map(speed => <option key={speed} value={speed}>{speed}×</option>)}
-          </select>
-        </label>
-      </div>
-      <div className="timeline-markers" aria-label="Replay milestones">
-        {points.map(point => (
-          <button type="button" key={point.name} aria-current={replay.step === point.second ? 'time' : undefined}
-            onClick={() => onMarker(point)}>
-            <strong>{point.second}s</strong>{point.name}
-          </button>
-        ))}
-      </div>
-    </section>
+    <span className="source-pill">
+      <Activity size={13} aria-hidden="true" />
+      <strong>Synthetic replay</strong>
+      <span className="source-progress">{replay.error ? 'Unavailable' : !replay.frames ? 'Loading' : replay.finished ? 'Complete' : `${replay.step}s / ${end}s`}</span>
+    </span>
   )
 }
 
@@ -93,7 +61,6 @@ export default function App() {
   const { pathname } = useLocation()
   const [params] = useSearchParams()
   const match = useMatch('/vehicles/:truckId')
-  const navigate = useNavigate()
   const page = match ? 'detail' : pathname === '/alerts' ? 'alerts' : pathname === '/service' ? 'service' : 'fleet'
   const loading = !fleet.data && !fleet.error
 
@@ -130,6 +97,7 @@ export default function App() {
     ? { id: detailsId, ...await getApi(`/api/vehicles/${encodeURIComponent(detailsId)}/history?limit=100`, signal) }
     : { id: '', history: [] }, [detailsId])
   const history = usePoll(loadHistory, !REPLAY_MODE && Boolean(detailsId))
+  const thresholds = replay.thresholds ?? fleet.data?.overview?.sensor_thresholds
   const readings = REPLAY_MODE ? replay.data?.histories.get(detailsId) : history.data?.id === detailsId ? history.data.history : []
 
   useEffect(() => {
@@ -151,30 +119,29 @@ export default function App() {
       <main id="workspace-content" className="workspace">
         <div className="workspace-top">
           <span className="breadcrumb">Maintenance <ChevronRight size={13} aria-hidden="true" /> {page === 'detail' ? 'Vehicles' : titles[page]}</span>
-          {REPLAY_MODE ? <span className="source-pill"><span aria-hidden="true" />Synthetic Replay</span>
+          {REPLAY_MODE ? <ReplayStatus replay={replay} />
             : <Badge status={fleet.error ? 'OFFLINE' : fleet.data ? 'ONLINE' : 'CONNECTING'} />}
         </div>
         <header className="page-heading"><h1>{titles[page]}</h1><p>{subtitles[page]}</p></header>
         {fleet.error && <p className="state-notice" role="alert">
           {REPLAY_MODE ? fleet.error : `Telemetry API unavailable. ${fleet.data ? 'Showing the last received snapshot.' : 'Check the FastAPI connection.'}`}
         </p>}
-        {REPLAY_MODE && replay.frames && <ReplayControls replay={replay} onMarker={point => {
-          replay.seek(point.second)
-          navigate(vehiclePath(point.asset, point.system))
-        }} />}
-        <Suspense fallback={<Panel><Empty>Loading vehicle inspection…</Empty></Panel>}>
-          <Routes>
-            <Route index element={<FleetOverview vehicles={vehicles} formatTime={formatTime} loading={loading} />} />
-            <Route path="vehicles/:truckId" element={current
-              ? <VehicleDetail key={detailsId} vehicle={current} readings={readings || []} historyError={history.error}
-                formatTime={formatTime} thresholds={replay.thresholds ?? fleet.data?.overview?.sensor_thresholds}
-                focusField={replay.focusSensors?.[detailsId]} />
-              : <Panel><Empty>{loading ? 'Loading vehicle data…' : 'This vehicle is unavailable at the current replay time.'}</Empty><Link className="text-link" to="/">Back to fleet overview</Link></Panel>} />
-            <Route path="alerts" element={<AlertsPage replayMode={REPLAY_MODE} replayAlerts={replay.data?.alerts} vehicles={vehicles} formatTime={formatTime} />} />
-            <Route path="service" element={<ServiceFinder vehicles={vehicles} replayMode={REPLAY_MODE} />} />
-            <Route path="*" element={<Panel><Empty>This page does not exist.</Empty><Link className="text-link" to="/">Back to fleet overview</Link></Panel>} />
-          </Routes>
-        </Suspense>
+        <div className="page-entry" key={page}>
+          <Suspense fallback={<Panel><Empty>Loading workspace…</Empty></Panel>}>
+            <Routes>
+              <Route index element={<FleetOverview vehicles={vehicles} formatTime={formatTime} loading={loading} />} />
+              <Route path="vehicles/:truckId" element={current
+                ? <VehicleDetail vehicle={current} readings={readings || []} historyError={history.error}
+                  vehicles={vehicles} formatTime={formatTime} thresholds={thresholds} now={now}
+                  replayMode={REPLAY_MODE} replayAlerts={replay.data?.alerts} staleAfter={staleAfter}
+                  focusField={replay.focusSensors?.[detailsId]} />
+                : <Panel><Empty>{loading ? 'Loading vehicle data…' : 'This vehicle is unavailable at the current replay time.'}</Empty><Link className="text-link" to="/">Back to fleet overview</Link></Panel>} />
+              <Route path="alerts" element={<AlertsPage replayMode={REPLAY_MODE} replayAlerts={replay.data?.alerts} vehicles={vehicles} thresholds={thresholds} formatTime={formatTime} />} />
+              <Route path="service" element={<ServiceFinder vehicles={vehicles} replayMode={REPLAY_MODE} />} />
+              <Route path="*" element={<Panel><Empty>This page does not exist.</Empty><Link className="text-link" to="/">Back to fleet overview</Link></Panel>} />
+            </Routes>
+          </Suspense>
+        </div>
       </main>
     </div>
   )
