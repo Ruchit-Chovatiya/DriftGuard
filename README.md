@@ -2,7 +2,7 @@
 
 DriftGuard AI helps delivery fleet operators decide which truck needs attention, what the sensors show, and what to inspect next. It uses vehicle telemetry to score health, forecast sensor threshold crossings, and group repeated alerts into maintenance incidents.
 
-**Start here for hackathon judging.** The public demo opens without a login and uses ten simulated trucks. [Open the interactive demo](https://driftguard-replay.vercel.app/) · [Judge guide](docs/JUDGE-GUIDE.md) · [4-minute 30-second demo script](docs/DEMO-SCRIPT.md)
+**Start here for hackathon judging.** The public demo opens without a login and uses ten simulated trucks. [Open the interactive demo](https://driftguard-replay.vercel.app/) · [Judge guide](docs/JUDGE-GUIDE.md) ·
 
 ## Explore the demo in one minute
 
