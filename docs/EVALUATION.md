@@ -1,6 +1,6 @@
 # Synthetic evaluation
 
-The public replay shows three trucks. This separate evaluation uses all ten trucks, including voltage sag, recovery, and sudden transmission overheating.
+This evaluation uses the ten synthetic trucks shown in the public replay, including voltage sag, recovery, and sudden transmission overheating.
 
 **Scenario** `fleet-maintenance-v2` · 35 one-second frames from T+0 through T+34 · 10 trucks · 324 scored readings · 94 alert events.
 

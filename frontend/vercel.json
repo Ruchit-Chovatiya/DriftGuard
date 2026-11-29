@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/vehicles/:truckId", "destination": "/index.html" },
+    { "source": "/alerts", "destination": "/index.html" },
+    { "source": "/service", "destination": "/index.html" }
+  ]
+}

@@ -14,7 +14,7 @@ from config import STALE_AFTER_SECONDS
 from ml.health_score import rule_thresholds
 from ml.trend_analysis import PredictiveTrendEngine
 from simulation.evaluate import measure_dropout
-from simulation.telemetry import PUBLIC_SCENARIO_VERSION, telemetry_frames
+from simulation.telemetry import FAULT_EPISODES, SCENARIO_VERSION, telemetry_frames
 from streaming.telemetry import analyse_telemetry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +43,7 @@ def synthetic_frames(*, extended=False):
 
 
 def export():
-    frames = synthetic_frames()
+    frames = synthetic_frames(extended=True)
     thresholds = rule_thresholds()
     threshold = thresholds[COOLANT_FIELD]["warning"]
     forecast_second = None
@@ -66,13 +66,13 @@ def export():
     }
     payload = {
         "source": "synthetic",
-        "scenarioVersion": PUBLIC_SCENARIO_VERSION,
+        "scenarioVersion": SCENARIO_VERSION,
         "staleAfterSeconds": STALE_AFTER_SECONDS,
         "frames": frames,
         "comparison": comparison,
         "dropout": measure_dropout(frames),
         "thresholds": thresholds,
-        "focusSensors": {comparison["assetId"]: COOLANT_FIELD},
+        "focusSensors": {item["asset"]: item["sensor"] for item in FAULT_EPISODES},
     }
     BROWSER_FIXTURE.write_text(json.dumps(payload, allow_nan=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Exported {len(frames)} frames. Forecast at {forecast_second}s, threshold at {crossing_second}s.")

@@ -37,4 +37,4 @@ The excerpt has nine consecutive TRUCK_003 readings through 8 s. Other trucks co
 
 ## Remaining evidence
 
-Capture the run date and connector identity from a timestamped view, and confirm sample IDs directly in the raw, health, and alert topics. The public replay uses the same three scenario roles and remains labeled synthetic. The separate ten-truck trace remains labeled local Kafka. Direct topic verification and judge viewer access remain pending.
+Capture the run date and connector identity from a timestamped view, and confirm sample IDs directly in the raw, health, and alert topics. The public ten-truck replay includes these three scenario roles and remains labeled synthetic. The separate ten-truck trace remains labeled local Kafka. Direct topic verification and judge viewer access remain pending.

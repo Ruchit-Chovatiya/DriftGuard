@@ -1,6 +1,6 @@
 // Join consecutive alerts for the same asset and sensor, including forecast-to-fault transitions.
 const MAX_GAP_MS = 5000
-const priorityOrder = { URGENT: 3, HIGH: 2, 'CHECK DATA': 1, ROUTINE: 0 }
+export const priorityOrder = { URGENT: 3, HIGH: 2, 'CHECK DATA': 1, ROUTINE: 0 }
 
 export function groupIncidents(alerts) {
   const latestBySignal = new Map()
@@ -14,6 +14,7 @@ export function groupIncidents(alerts) {
         const signal = reading.parameter || reading.sensor_field || reading.component
         signals.set(signal, {
           kind, parameter: reading.parameter || reading.component,
+          field: reading.sensor_field, component: reading.component,
           value: reading.current_value ?? reading.value, unit: reading.unit,
         })
       }
@@ -29,6 +30,8 @@ export function groupIncidents(alerts) {
           id: `${key}:${event.event_id || event.timestamp}`,
           assetId: event.asset_id,
           parameter: reading.parameter,
+          field: reading.field,
+          component: reading.component,
           firstTime: timestamp,
           lastTime: timestamp,
           priority: event.priority,

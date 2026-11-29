@@ -3,7 +3,7 @@ import unittest
 
 from simulation.evaluate import measure, measure_dropout
 from simulation.replay import BROWSER_FIXTURE, synthetic_frames
-from simulation.telemetry import PUBLIC_SCENARIO_VERSION
+from simulation.telemetry import SCENARIO_VERSION
 
 
 class JudgeReplayTests(unittest.TestCase):
@@ -15,16 +15,15 @@ class JudgeReplayTests(unittest.TestCase):
 
     def test_checked_in_replay_matches_deterministic_scorer(self):
         self.assertEqual(self.fixture["source"], "synthetic")
-        frames = synthetic_frames()
-        self.assertEqual(self.fixture["scenarioVersion"], PUBLIC_SCENARIO_VERSION)
-        self.assertEqual(self.fixture["frames"], frames)
-        readings = [event for frame in frames for event in frame["health"]]
-        self.assertEqual({event["asset_id"] for event in readings}, {"TRUCK_001", "TRUCK_002", "TRUCK_003"})
-        self.assertEqual(len(readings), 79)
-        self.assertEqual(sum(len(frame["alerts"]) for frame in frames), 24)
+        self.assertEqual(self.fixture["scenarioVersion"], SCENARIO_VERSION)
+        self.assertEqual(self.fixture["frames"], self.frames)
+        readings = [event for frame in self.frames for event in frame["health"]]
+        self.assertEqual({event["asset_id"] for event in readings}, {f"TRUCK_{i:03d}" for i in range(1, 11)})
+        self.assertEqual(len(readings), 324)
+        self.assertEqual(sum(len(frame["alerts"]) for frame in self.frames), 94)
         self.assertEqual(self.fixture["comparison"]["forecastSecond"], 11)
         self.assertEqual(self.fixture["comparison"]["crossingSecond"], 23)
-        self.assertEqual(self.fixture["dropout"], measure_dropout(frames))
+        self.assertEqual(self.fixture["dropout"], measure_dropout(self.frames))
         self.assertEqual(self.fixture["dropout"]["staleSecond"], 24)
 
     def test_expected_synthetic_episodes_and_dropout(self):
