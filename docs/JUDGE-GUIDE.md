@@ -1,36 +1,21 @@
-# DriftGuard AI judge guide
+# Judge guide
 
-**What to try.** Open the replay and select **TRUCK_001**. The shared clock starts automatically and stops at **34s**, leaving final data available. At **11s**, TRUCK_001 forecasts a coolant warning. At **23s**, the reading crosses 100 °C, and the evidence panel recommends inspecting the coolant system. At **24s**, TRUCK_003’s feed becomes stale. Compare with TRUCK_002, then open **Vehicle incidents** or use **Find a garage** for sample cooling-service options.
+**Project** · DriftGuard AI, a fleet maintenance assistant for delivery dispatchers.
 
-**App and pipeline access.** Open the [public Vercel app](https://driftguard-replay.vercel.app/) or follow the commands below for a local copy at `http://127.0.0.1:4173/`. Condense judge access requires a verified pipeline URL and viewer invitation from the workspace owner. [Pipeline setup and evidence](CONDENSE.md).
+**Public application** · [Open the Vercel dashboard](https://driftguard-replay.vercel.app/). It automatically replays 34 seconds of synthetic readings for ten trucks. Refresh to start a new run.
 
-```mermaid
-flowchart LR
-  S[Simulator] --> I[Kafka input]
-  I --> P[Kafka processor]
-  P --> H[Processed, health and alert topics]
-  H --> D[SQLite writer and FastAPI]
-  D --> U[React dashboard]
-  S --> J[Offline replay export]
-  P -. uses .-> C[Shared scoring logic]
-  J -. uses .-> C
-  J --> U
-```
+**Condense pipeline** · Open [Condense Pipelines](https://app.condense.io/pipelines), select workspace **DriftGuard**, and open **DriftGuard Live**. Version **1.0.0** was observed running in the workspace. Sign in with the account assigned to the workspace as a Viewer. [Exact navigation, access requirements, and evidence](CONDENSE.md)
 
-**Reproduce locally.** Use Python 3.14 and Node.js 24 from the repository root. No broker connection or secrets are required for replay mode.
+## What to check
 
-```sh
-python -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m simulation.replay --export
-python -m simulation.evaluate
-cd frontend
-npm ci
-VITE_API_URL='' npm run build
-npm run preview -- --port 4173
-```
+1. Open [TRUCK_001](https://driftguard-replay.vercel.app/vehicles/TRUCK_001?system=cooling&sensor=engine_coolant_temp_c). The coolant trend produces a forecast at T+11 s, then crosses the 100 °C threshold at T+23 s with a reading of 100.4 °C. The cooling system highlight links to the evidence and recommended inspection.
+2. Open [TRUCK_003](https://driftguard-replay.vercel.app/vehicles/TRUCK_003?system=cooling&sensor=engine_coolant_temp_c). The last reading arrives at T+8 s and the feed is marked stale at T+24 s. TRUCK_002 is a steady comparison.
+3. Review the [coolant incident](https://driftguard-replay.vercel.app/alerts?truck=TRUCK_001), then use [Service Finder](https://driftguard-replay.vercel.app/service?truck=TRUCK_001&system=cooling). The depot is simulated. Sample garage markers are labeled.
 
-**Measured on synthetic telemetry.** The public ten-truck synthetic replay contains 324 scored readings and 94 alert events. The first coolant forecast gives 12 s of observed lead, and the feed becomes stale 16 s after the last reading. The corresponding synthetic evaluation detected 3/3 labeled faults, forecast 2/3, and emitted zero alerts in 140 clean baseline readings. [Methods and limitations](EVALUATION.md).
+## Evidence
 
-**Limitations and declarations.** Thresholds are demonstration settings. The forecasts estimate sensor crossings. The inherited Isolation Forest is experimental and limited to its reference vehicle, TRUCK_001. The browser replay was generated from synthetic data. The repository and archive supplied inherited processing, model and application assets. The UI uses React, Recharts, Lucide and Leaflet. The truck image was generated for DriftGuard. Optional real garage lookup uses OpenStreetMap. Codex assisted with integration, implementation, testing and documentation. Copyright ownership and redistribution permission for the inherited assets are pending confirmation. [Submission and demo details](DEMO-SCRIPT.md).
+- [Condense log evidence](CONDENSE-LOG-EVIDENCE.md) documents the operator’s three-truck run. It shows 79 published readings, 79 stored health records, and 24 stored alerts with matching health IDs.
+- The [local Kafka trace](local-kafka-trace.json) follows input IDs into processed, health, and alert messages for the separate ten-truck run.
+- The [synthetic evaluation](EVALUATION.md) documents the detected episodes, warning lead time, clean controls, and stale feed. [Architecture](../README.md#architecture) · [Setup and reproduction](REPRODUCIBILITY.md) · [Attribution and disclosures](CREDITS.md)
+
+The public app is a synthetic replay generated with the same scoring code. The Condense log excerpt and local Kafka trace describe separate runs.

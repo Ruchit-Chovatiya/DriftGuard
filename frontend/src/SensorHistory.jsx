@@ -1,6 +1,6 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fmt, sensors, systems } from './fleet'
-import { sensorHistory } from './sensorHistory'
+import { sensorHistory } from './sensorHistory.js'
 import { Empty, Panel } from './ui'
 
 const eventColors = { forecast: '#235bd4', crossing: '#9c5205', recovery: '#1c704e', last: '#535e70' }
