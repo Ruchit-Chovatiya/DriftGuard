@@ -16,7 +16,7 @@ The synthetic replay starts at **0 seconds** on every page load or refresh, runs
 | [TRUCK_001 alerts](https://driftguard-replay.vercel.app/alerts?truck=TRUCK_001) | Expand the coolant incident to see the forecast, confirmed crossing, event timeline, and recommended inspection. |
 | [Service Finder](https://driftguard-replay.vercel.app/service?truck=TRUCK_001&system=cooling) | The cooling-system link carries the truck and service need into a garage list paired with an interactive OpenStreetMap street map. Sample garages and the simulated Ahmedabad depot are labeled. |
 
-The Vercel app also offers an optional OpenStreetMap lookup through Overpass. It uses straight-line distances and provides directions for mapped destinations. Sample listings remain available if the lookup or the street map is unavailable. [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/) · [Overpass terms](https://overpass.private.coffee/#terms-of-use)
+The Vercel app also offers an optional OpenStreetMap lookup through Overpass. It uses straight-line distances and provides directions for mapped destinations. Sample listings remain available if the lookup or the street map is unavailable.
 
 ## Evidence for judges
 
